@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "task_id": "001",
+  "execution_profile": "FAST",
+  "state_revision": 6,
+  "git_head": "0ecfc4b3668719b5a6114d3bf6898db6b88caa72",
+  "tree_fingerprint": "2cb4d9cebc80b178f5a7b912c292c1c9bd47e6acff008035892bc50c9767edec",
+  "tracked_diff_sha256": "15955306dcafae7052a96027a1dab2c6c1b878a4035b337bf25d4c5f272ca62f",
+  "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "84d0a1480582c5e59bf8b6681fd76f664e7c931245867c47352cc7d6d6eb4092",
+  "task_fingerprint": "c305ff78065f3d288d72847c7be1e3da2effee05c6431d9e6751ef51731e1330",
+  "plan_fingerprint": "e5c6adb89ca96946b4c06cb00703d299893ace73f556259dddd9efc47fd0781a",
+  "fixed_point": "9ad73199edce3132d1b21fc96f11edc1edaa94beafb02df54b5ea5e0cbedf009",
+  "commands": [
+    {
+      "category": "focused",
+      "argv": [
+        "python3",
+        "-m",
+        "json.tool",
+        "tests/fixtures/chatgpt-share/conversation.json",
+        "/dev/null"
+      ],
+      "started_at": "2026-12-07T20:38:44.193Z",
+      "completed_at": "2026-12-07T20:38:44.234Z",
+      "duration_ms": 39,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "diff-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-07T20:38:44.234Z",
+      "completed_at": "2026-12-07T20:38:44.239Z",
+      "duration_ms": 5,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    }
+  ],
+  "waivers": [],
+  "recorded_at": "2026-12-07T20:38:44.261Z",
+  "validation_result": "PASS"
+}

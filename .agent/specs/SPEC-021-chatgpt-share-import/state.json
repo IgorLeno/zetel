@@ -1,20 +1,25 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 8,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
-    "status": "READY_FOR_APPROVAL",
-    "approved_by": null,
-    "approved_at": null
+    "status": "APPROVED",
+    "approved_by": "Igor",
+    "approved_at": "2026-12-07T20:37:27.493Z"
   },
   "active_task": null,
   "tasks": [
     {
       "id": "001",
       "title": "Fixture anonimizada do JSON de compartilhamento",
-      "status": "DRAFT",
-      "blocked_by": []
+      "status": "DONE",
+      "blocked_by": [],
+      "execution_profile": "FAST",
+      "profile_justification": "So fixture anonimizada escrita a mao e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
+      "reviews_requested": 0,
+      "validation": "PASS",
+      "review_result": "NOT_REQUIRED"
     },
     {
       "id": "002",
@@ -50,15 +55,93 @@
     }
   ],
   "session": {
-    "id": null,
-    "agent": null,
-    "task_id": null,
-    "status": null
+    "id": "task-001-20261207",
+    "agent": "claude-code",
+    "task_id": "001",
+    "status": "DONE",
+    "started_at": "2026-12-07T20:37:38.895Z",
+    "execution_profile": "FAST",
+    "profile_justification": "So fixture anonimizada escrita a mao e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
+    "reviews_requested": 0,
+    "validating_at": "2026-12-07T20:38:44.184Z",
+    "validation_result": "PASS",
+    "fixed_point": "9ad73199edce3132d1b21fc96f11edc1edaa94beafb02df54b5ea5e0cbedf009",
+    "review_aggregate": null,
+    "aggregated_at": null,
+    "review_result": {},
+    "reviewing_at": "2026-12-07T20:38:44.284Z",
+    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/001-validation.json",
+    "gates_plan": [
+      {
+        "category": "focused",
+        "argv": [
+          "python3",
+          "-m",
+          "json.tool",
+          "tests/fixtures/chatgpt-share/conversation.json",
+          "/dev/null"
+        ]
+      },
+      {
+        "category": "diff-check",
+        "argv": [
+          "git",
+          "diff",
+          "--check"
+        ]
+      }
+    ],
+    "done_at": "2026-12-07T20:38:46.128Z",
+    "active_task_cleared": true,
+    "external_checks": "pending-not-waited"
   },
   "approval": {
-    "spec": false,
-    "plan": false,
-    "tasks": false,
-    "architecture_decisions": false
+    "spec": true,
+    "plan": true,
+    "tasks": true,
+    "architecture_decisions": true,
+    "integrity": {
+      "algorithm": "SHA-256",
+      "format_version": 1,
+      "manifest": [
+        {
+          "path": "PLAN.md",
+          "sha256": "40566f45ecf531e33ce486f77ad72450f2bc7287b98fe2b8c58f02f34c7693c9"
+        },
+        {
+          "path": "SPEC.md",
+          "sha256": "1b3087ffcb23984f30d2959c7d8cde015427d8270c8f3e2982bbc77cfe668659"
+        },
+        {
+          "path": "TASKS.md",
+          "sha256": "0b87250580aa4591538325de13dbdc4f64a10b4abd6e6d1eaff7c0655b557682"
+        },
+        {
+          "path": "tasks/001-share-fixture.md",
+          "sha256": "c305ff78065f3d288d72847c7be1e3da2effee05c6431d9e6751ef51731e1330"
+        },
+        {
+          "path": "tasks/002-transcript.md",
+          "sha256": "e10a8567429aca64a65a1cc2aa1696a47def30e4ee72f31081e069ca13400ab4"
+        },
+        {
+          "path": "tasks/003-fetch-distill.md",
+          "sha256": "00720919f527a8e5156a010ca38739a4b2151c7e42ffe2c3d44900a1c9e67164"
+        },
+        {
+          "path": "tasks/004-import.md",
+          "sha256": "7c5a5ca01bc54cf3f3216834cb1b0fc5602c97c397e7153c4f8f2ceb97671733"
+        },
+        {
+          "path": "tasks/005-ui-validation.md",
+          "sha256": "505cbceb57999231e862d3c5144e6a4a40959d6d60d34bd4ccaf27bad9bb0acd"
+        }
+      ],
+      "digest": "d2b91bf54cdea71526754aace355d6aa706873ed9a0152d2ea3bf1a215a9d39d",
+      "kind": "full",
+      "confirmed_human": true,
+      "approved_by": "Igor",
+      "approved_at": "2026-12-07T20:37:27.493Z"
+    }
   }
 }

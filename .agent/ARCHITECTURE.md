@@ -199,6 +199,43 @@ Fonte completa: `.agent/specs/SPEC-018-chatgpt-curator/SPEC.md`.
 - Logs (RNF2): apenas contagens `imported`, `skipped`, `invalid`,
   `candidates`, `confirmed` e IDs.
 
+### Conversa por link de compartilhamento (SPEC-021)
+
+Fonte completa: `.agent/specs/SPEC-021-chatgpt-share-import/SPEC.md`.
+Formato confirmado em 2026-12-07 com um compartilhamento real do Igor;
+endpoint interno e sem documentação — pode mudar.
+
+- `GET https://chatgpt.com/backend-api/share/<uuid>` responde sem login um
+  JSON só da conversa compartilhada. A página `/share/<uuid>` em si é casca
+  HTML (~3 KB) sem a conversa.
+- Topo: `title`, `create_time`/`update_time` (epoch em segundos, float),
+  `conversation_id` (igual ao uuid do link), `mapping`, `current_node`,
+  `linear_conversation`, mais metadados ignorados.
+- `linear_conversation`: o ramo ativo já ordenado, da raiz (nó sem
+  `message`) até `current_node`; nós com `id`, `message`, `parent`,
+  `children`, iguais aos de `mapping`. No compartilhamento testado não havia
+  nó fora do ramo ativo; o fallback por `parent` cobre o caso.
+- `message`: `author.role` (`system|user|assistant|tool`; `tool` traz
+  `author.name`, ex.: `web.run`, `api_tool`, ferramenta de imagem),
+  `content.content_type`, `metadata`, `recipient` (`all` = visível; outro
+  valor = chamada de ferramenta, ex.: `bio`), `channel` opcional (`final` |
+  `commentary`).
+- Conteúdos vistos: `text` e `multimodal_text` (`parts`), `thoughts`,
+  `reasoning_recap`, `model_editable_context`, `code` (`language`, `text`).
+- `parts`: string (texto digitado, também durante a voz),
+  `{ content_type: 'audio_transcription', text, direction: 'in'|'out' }`
+  (falas de voz do Igor/ChatGPT, vêm transcritas) e
+  `{ content_type: 'image_asset_pointer', asset_pointer: 'sediment://…',
+  mime_type, size_bytes, width, height, metadata }` (imagem gerada, em
+  mensagem `tool`; download sem login não testado).
+- Ocultas: `metadata.is_visually_hidden_from_conversation = true` (sistema,
+  `model_editable_context`). Voz: `metadata.voice_mode_message`.
+- Fixture anonimizada, escrita à mão com a mesma forma:
+  `tests/fixtures/chatgpt-share/conversation.json` (inclui oculta, voz
+  `in`/`out`, texto digitado, `thoughts`, `reasoning_recap`, `code` para
+  ferramenta, imagem, `tool` de busca, `recipient: bio`, tipos
+  desconhecidos e um nó fora do ramo ativo).
+
 ## Segurança e observabilidade
 
 - Sanitização HTML usa allowlist explícita; imagens externas são bloqueadas.

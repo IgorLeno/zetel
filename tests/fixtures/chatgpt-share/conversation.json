@@ -1,0 +1,1044 @@
+{
+  "title": "Radiação de corpo negro (fixture)",
+  "create_time": 1796448199,
+  "update_time": 1796448259,
+  "conversation_id": "00000000-0000-4000-8000-000000000000",
+  "mapping": {
+    "00000000-0000-4000-8000-000000000001": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "children": [
+        "00000000-0000-4000-8000-000000000002"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000002": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "author": {
+          "role": "system",
+          "metadata": {}
+        },
+        "create_time": 1796448201,
+        "update_time": 1796448201,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            ""
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 0,
+        "metadata": {
+          "is_visually_hidden_from_conversation": true
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000001",
+      "children": [
+        "00000000-0000-4000-8000-000000000003"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000003": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448202,
+        "update_time": 1796448202,
+        "content": {
+          "content_type": "model_editable_context",
+          "model_set_context": ""
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "is_visually_hidden_from_conversation": true
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000002",
+      "children": [
+        "00000000-0000-4000-8000-000000000004"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000004": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448203,
+        "update_time": 1796448203,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Vamos começar pela lei de Stefan-Boltzmann?",
+              "direction": "in"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000003",
+      "children": [
+        "00000000-0000-4000-8000-000000000005",
+        "00000000-0000-4000-8000-000000000050"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000005": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448204,
+        "update_time": 1796448204,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Claro. Ela diz que a potência irradiada cresce com a quarta potência da temperatura.",
+              "direction": "out"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all",
+        "channel": "final"
+      },
+      "parent": "00000000-0000-4000-8000-000000000004",
+      "children": [
+        "00000000-0000-4000-8000-000000000006"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000006": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448205,
+        "update_time": 1796448205,
+        "content": {
+          "content_type": "thoughts",
+          "thoughts": [],
+          "source_analysis_msg_id": "00000000-0000-4000-8000-000000000005"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000005",
+      "children": [
+        "00000000-0000-4000-8000-000000000007"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000007": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448206,
+        "update_time": 1796448206,
+        "content": {
+          "content_type": "reasoning_recap",
+          "content": "Pensou por 3s"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000006",
+      "children": [
+        "00000000-0000-4000-8000-000000000008"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000008": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448207,
+        "update_time": 1796448207,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            "Pode escrever a fórmula?"
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000007",
+      "children": [
+        "00000000-0000-4000-8000-000000000009"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000009": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448208,
+        "update_time": 1796448208,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "A fórmula é `P = σ A T^4`, com σ a constante de Stefan-Boltzmann."
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900",
+          "is_complete": true
+        },
+        "recipient": "all",
+        "channel": "final"
+      },
+      "parent": "00000000-0000-4000-8000-000000000008",
+      "children": [
+        "00000000-0000-4000-8000-000000000010"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000010": {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448209,
+        "update_time": 1796448209,
+        "content": {
+          "content_type": "code",
+          "language": "json",
+          "text": "{\"prompt\":\"diagrama de corpo negro\"}"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "t2uay3k.sj1i4kz",
+        "channel": "commentary"
+      },
+      "parent": "00000000-0000-4000-8000-000000000009",
+      "children": [
+        "00000000-0000-4000-8000-000000000011"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000011": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "author": {
+          "role": "tool",
+          "name": "t2uay3k.sj1i4kz",
+          "metadata": {}
+        },
+        "create_time": 1796448210,
+        "update_time": 1796448210,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "image_asset_pointer",
+              "asset_pointer": "sediment://file_000000000000000000000000000000000000?shared_conversation_id=00000000-0000-4000-8000-000000000000",
+              "mime_type": "image/png",
+              "size_bytes": 1024,
+              "width": 64,
+              "height": 64,
+              "metadata": {
+                "dalle": {
+                  "gen_id": "00000000-0000-4000-8000-000000000901",
+                  "prompt": "",
+                  "serialization_title": "DALL-E generation metadata"
+                },
+                "sanitized": false
+              }
+            },
+            "Imagem gerada."
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 0,
+        "metadata": {},
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000010",
+      "children": [
+        "00000000-0000-4000-8000-000000000012"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000012": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "author": {
+          "role": "tool",
+          "name": "web.run",
+          "metadata": {}
+        },
+        "create_time": 1796448211,
+        "update_time": 1796448211,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "resultado de busca"
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {},
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000011",
+      "children": [
+        "00000000-0000-4000-8000-000000000013"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000013": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448212,
+        "update_time": 1796448212,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "lembrar: prefere exemplos numéricos"
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {},
+        "recipient": "bio"
+      },
+      "parent": "00000000-0000-4000-8000-000000000012",
+      "children": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000014": {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448213,
+        "update_time": 1796448213,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Repare no diagrama: a curva sobe e o pico anda para a esquerda.",
+              "direction": "out"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all",
+        "channel": "final"
+      },
+      "parent": "00000000-0000-4000-8000-000000000013",
+      "children": [
+        "00000000-0000-4000-8000-000000000015"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000015": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "author": {
+          "role": "unknown_role",
+          "metadata": {}
+        },
+        "create_time": 1796448214,
+        "update_time": 1796448214,
+        "content": {
+          "content_type": "future_type",
+          "payload": "x"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {},
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000014",
+      "children": [
+        "00000000-0000-4000-8000-000000000016"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000016": {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448215,
+        "update_time": 1796448215,
+        "content": {
+          "content_type": "future_type",
+          "parts": [
+            {
+              "content_type": "future_part",
+              "value": 1
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000015",
+      "children": [
+        "00000000-0000-4000-8000-000000000017"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000017": {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448216,
+        "update_time": 1796448216,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Entendi, obrigado.",
+              "direction": "in"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000016",
+      "children": []
+    },
+    "00000000-0000-4000-8000-000000000050": {
+      "id": "00000000-0000-4000-8000-000000000050",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000050",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448249,
+        "update_time": 1796448249,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Versão descartada da resposta.",
+              "direction": "out"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000004",
+      "children": []
+    }
+  },
+  "current_node": "00000000-0000-4000-8000-000000000017",
+  "linear_conversation": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "children": [
+        "00000000-0000-4000-8000-000000000002"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "author": {
+          "role": "system",
+          "metadata": {}
+        },
+        "create_time": 1796448201,
+        "update_time": 1796448201,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            ""
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 0,
+        "metadata": {
+          "is_visually_hidden_from_conversation": true
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000001",
+      "children": [
+        "00000000-0000-4000-8000-000000000003"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448202,
+        "update_time": 1796448202,
+        "content": {
+          "content_type": "model_editable_context",
+          "model_set_context": ""
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "is_visually_hidden_from_conversation": true
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000002",
+      "children": [
+        "00000000-0000-4000-8000-000000000004"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448203,
+        "update_time": 1796448203,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Vamos começar pela lei de Stefan-Boltzmann?",
+              "direction": "in"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000003",
+      "children": [
+        "00000000-0000-4000-8000-000000000005",
+        "00000000-0000-4000-8000-000000000050"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448204,
+        "update_time": 1796448204,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Claro. Ela diz que a potência irradiada cresce com a quarta potência da temperatura.",
+              "direction": "out"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all",
+        "channel": "final"
+      },
+      "parent": "00000000-0000-4000-8000-000000000004",
+      "children": [
+        "00000000-0000-4000-8000-000000000006"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448205,
+        "update_time": 1796448205,
+        "content": {
+          "content_type": "thoughts",
+          "thoughts": [],
+          "source_analysis_msg_id": "00000000-0000-4000-8000-000000000005"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000005",
+      "children": [
+        "00000000-0000-4000-8000-000000000007"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448206,
+        "update_time": 1796448206,
+        "content": {
+          "content_type": "reasoning_recap",
+          "content": "Pensou por 3s"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000006",
+      "children": [
+        "00000000-0000-4000-8000-000000000008"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448207,
+        "update_time": 1796448207,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            "Pode escrever a fórmula?"
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000007",
+      "children": [
+        "00000000-0000-4000-8000-000000000009"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448208,
+        "update_time": 1796448208,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "A fórmula é `P = σ A T^4`, com σ a constante de Stefan-Boltzmann."
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900",
+          "is_complete": true
+        },
+        "recipient": "all",
+        "channel": "final"
+      },
+      "parent": "00000000-0000-4000-8000-000000000008",
+      "children": [
+        "00000000-0000-4000-8000-000000000010"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448209,
+        "update_time": 1796448209,
+        "content": {
+          "content_type": "code",
+          "language": "json",
+          "text": "{\"prompt\":\"diagrama de corpo negro\"}"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "t2uay3k.sj1i4kz",
+        "channel": "commentary"
+      },
+      "parent": "00000000-0000-4000-8000-000000000009",
+      "children": [
+        "00000000-0000-4000-8000-000000000011"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "author": {
+          "role": "tool",
+          "name": "t2uay3k.sj1i4kz",
+          "metadata": {}
+        },
+        "create_time": 1796448210,
+        "update_time": 1796448210,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "image_asset_pointer",
+              "asset_pointer": "sediment://file_000000000000000000000000000000000000?shared_conversation_id=00000000-0000-4000-8000-000000000000",
+              "mime_type": "image/png",
+              "size_bytes": 1024,
+              "width": 64,
+              "height": 64,
+              "metadata": {
+                "dalle": {
+                  "gen_id": "00000000-0000-4000-8000-000000000901",
+                  "prompt": "",
+                  "serialization_title": "DALL-E generation metadata"
+                },
+                "sanitized": false
+              }
+            },
+            "Imagem gerada."
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 0,
+        "metadata": {},
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000010",
+      "children": [
+        "00000000-0000-4000-8000-000000000012"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "author": {
+          "role": "tool",
+          "name": "web.run",
+          "metadata": {}
+        },
+        "create_time": 1796448211,
+        "update_time": 1796448211,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "resultado de busca"
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {},
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000011",
+      "children": [
+        "00000000-0000-4000-8000-000000000013"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448212,
+        "update_time": 1796448212,
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "lembrar: prefere exemplos numéricos"
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {},
+        "recipient": "bio"
+      },
+      "parent": "00000000-0000-4000-8000-000000000012",
+      "children": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "author": {
+          "role": "assistant",
+          "metadata": {}
+        },
+        "create_time": 1796448213,
+        "update_time": 1796448213,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Repare no diagrama: a curva sobe e o pico anda para a esquerda.",
+              "direction": "out"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all",
+        "channel": "final"
+      },
+      "parent": "00000000-0000-4000-8000-000000000013",
+      "children": [
+        "00000000-0000-4000-8000-000000000015"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "author": {
+          "role": "unknown_role",
+          "metadata": {}
+        },
+        "create_time": 1796448214,
+        "update_time": 1796448214,
+        "content": {
+          "content_type": "future_type",
+          "payload": "x"
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {},
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000014",
+      "children": [
+        "00000000-0000-4000-8000-000000000016"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448215,
+        "update_time": 1796448215,
+        "content": {
+          "content_type": "future_type",
+          "parts": [
+            {
+              "content_type": "future_part",
+              "value": 1
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000015",
+      "children": [
+        "00000000-0000-4000-8000-000000000017"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "author": {
+          "role": "user",
+          "metadata": {}
+        },
+        "create_time": 1796448216,
+        "update_time": 1796448216,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "audio_transcription",
+              "text": "Entendi, obrigado.",
+              "direction": "in"
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "weight": 1,
+        "metadata": {
+          "voice_mode_message": true,
+          "bidi_voice_mode_message": true,
+          "voice_session_id": "00000000-0000-4000-8000-000000000900"
+        },
+        "recipient": "all"
+      },
+      "parent": "00000000-0000-4000-8000-000000000016",
+      "children": []
+    }
+  ],
+  "is_public": true
+}

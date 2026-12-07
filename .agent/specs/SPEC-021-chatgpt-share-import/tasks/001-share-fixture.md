@@ -1,14 +1,18 @@
 ---
 id: "001"
 title: "Fixture anonimizada do JSON de compartilhamento"
-status: DRAFT
+status: DONE
 blocked_by: []
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: NOT_REQUIRED
 handoff: null
+execution_profile: FAST
+profile_justification: "So fixture anonimizada escrita a mao e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime."
+validation: PASS
+validated_at: "2026-12-07T20:38:44.284Z"
 ---
 
 ## Objetivo
