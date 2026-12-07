@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 21,
+  "revision": 26,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -51,10 +51,16 @@
     {
       "id": "004",
       "title": "Importar relatorio destilado no Zetel",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "003"
-      ]
+      ],
+      "execution_profile": "FULL",
+      "profile_justification": "Persistencia no vault e SQLite via nucleo de importacao da SPEC-018 e rota nova com dados privados.",
+      "reviews_requested": 0,
+      "review_justification": "Reuso do nucleo transacional ja revisado da SPEC-018; regressao garantida pela suite do curador sem mudanca de teste; testes de integracao cobrem persistencia, idempotencia e ausencia do texto bruto. Review independente pode ser pedido pelo Igor.",
+      "validation": "PASS",
+      "review_result": "NOT_REQUIRED"
     },
     {
       "id": "005",
@@ -66,23 +72,23 @@
     }
   ],
   "session": {
-    "id": "task-003-20261207",
+    "id": "task-004-20261207",
     "agent": "claude-code",
-    "task_id": "003",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-07T20:51:34.589Z",
+    "task_id": "004",
+    "status": "DONE",
+    "started_at": "2026-12-07T20:58:59.799Z",
     "execution_profile": "FULL",
-    "profile_justification": "Requisicao externa a partir do servidor (SSRF, limites, timeout) e envio de conteudo privado ao OpenRouter.",
+    "profile_justification": "Persistencia no vault e SQLite via nucleo de importacao da SPEC-018 e rota nova com dados privados.",
     "reviews_requested": 0,
-    "review_justification": "Host fixo no servidor e uuid validado por regex; todos os caminhos de rede e destilacao cobertos por testes com fetch/OpenRouter mockados; sem persistencia nesta tarefa. Review independente pode ser pedido pelo Igor antes da 004.",
-    "validating_at": "2026-12-07T20:53:26.547Z",
+    "review_justification": "Reuso do nucleo transacional ja revisado da SPEC-018; regressao garantida pela suite do curador sem mudanca de teste; testes de integracao cobrem persistencia, idempotencia e ausencia do texto bruto. Review independente pode ser pedido pelo Igor.",
+    "validating_at": "2026-12-07T21:01:19.653Z",
     "validation_result": "PASS",
-    "fixed_point": "c56e4760160fc0fcfde5419b8a20f4e64fe0e14bee890ea6d80511f997741f64",
+    "fixed_point": "aa514a462482643f365dc7c65e0031a3d1457b9374f884bd257600364867abaa",
     "review_aggregate": null,
     "aggregated_at": null,
     "review_result": {},
-    "reviewing_at": "2026-12-07T20:55:38.034Z",
-    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/003-validation.json",
+    "reviewing_at": "2026-12-07T21:03:24.911Z",
+    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/004-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -91,9 +97,11 @@
           "exec",
           "vitest",
           "run",
-          "tests/unit/chatgpt-share.test.ts",
-          "tests/unit/chatgpt-share-fetch.test.ts",
-          "tests/unit/conversation-distill.test.ts"
+          "tests/integration/conversation-import.test.ts",
+          "tests/integration/conversation-import-route.test.ts",
+          "tests/integration/report-import.test.ts",
+          "tests/integration/report-import-route.test.ts",
+          "tests/integration/curation.test.ts"
         ]
       },
       {
@@ -133,12 +141,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-07T20:55:49.620Z",
+    "done_at": "2026-12-07T21:03:30.090Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-07T20:58:02.679Z",
-    "delivery_commit": "1239b2d41475e6bff57af6eef1dcb0372d3f392f",
-    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/003-fetch-distill-1239b2d.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

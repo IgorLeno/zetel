@@ -35,7 +35,7 @@ import remarkMath from 'remark-math';
 import { visit } from 'unist-util-visit';
 import type { Definition, Root } from 'mdast';
 import { loadReportImages, scanZetelInbox, type InboxImage, type InboxReport } from './channel-inbox';
-import { addFile, resolveSemColisao } from './ingestao-service';
+import { addFile, resolveSemColisao, type ChannelProvenance } from './ingestao-service';
 import { logger } from './logger';
 import { getZetelById } from './zetel-service';
 
@@ -104,14 +104,21 @@ export function importZetelReports(
   return summary;
 }
 
-function importOne(
+/**
+ * Uma versão de relatório, tudo ou nada (D6/D7). Exportada para a importação
+ * por link de compartilhamento (SPEC-021), que chega aqui com o relatório já
+ * validado, sem imagens e com `sourceKind` próprio. Devolve se substituiu uma
+ * versão anterior do mesmo `channelPath`.
+ */
+export function importOne(
   db: Database.Database,
   vaultPath: string,
   zetelId: string,
   slug: string,
   report: InboxReport,
   images: InboxImage[],
-): void {
+  sourceKind: ChannelProvenance['sourceKind'] = 'chatgpt_report',
+): boolean {
   const zetelDir = join(vaultPath, 'zetels', slug);
   const written: string[] = [];
   const staging = mkdtempSync(join(tmpdir(), 'zetel-report-'));
@@ -134,10 +141,11 @@ function importOne(
 
     const now = new Date().toISOString();
     const importId = randomUUID();
+    let replaced = false;
     db.transaction(() => {
       const file = addFile(db, vaultPath, zetelId, stagedPath, undefined, {
         subdir: 'relatorios',
-        sourceKind: 'chatgpt_report',
+        sourceKind,
         sourcePath: report.channelPath,
       });
       written.push(join(zetelDir, 'arquivos', file.filename));
@@ -162,7 +170,9 @@ function importOne(
         supersede.run(importId, id);
         rejectPending.run(now, id);
       }
+      replaced = previous.length > 0;
     })();
+    return replaced;
   } catch (error) {
     for (const path of written) rmSync(path, { force: true });
     throw error;

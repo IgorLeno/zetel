@@ -182,7 +182,7 @@ export interface FileProvenance {
 export interface ChannelProvenance {
   /** Um segmento só (`relatorios`); o arquivo fica em `arquivos/<subdir>/`. */
   subdir: string;
-  sourceKind: 'chatgpt_report';
+  sourceKind: 'chatgpt_report' | 'chatgpt_share';
   /** Caminho relativo ao clone do canal (`inbox/<slug>/<arquivo>`). */
   sourcePath: string;
 }

@@ -1,14 +1,18 @@
 ---
 id: "004"
 title: "Importar relatorio destilado no Zetel"
-status: DRAFT
+status: DONE
 blocked_by: ["003"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: NOT_REQUIRED
 handoff: null
+execution_profile: FULL
+profile_justification: "Persistencia no vault e SQLite via nucleo de importacao da SPEC-018 e rota nova com dados privados."
+validation: PASS
+validated_at: "2026-12-07T21:03:24.911Z"
 ---
 
 ## Objetivo
