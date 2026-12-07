@@ -1,8 +1,8 @@
 ---
-id: "004"
+id: "005"
 title: "UI de importacao e validacao humana"
 status: DRAFT
-blocked_by: ["003"]
+blocked_by: ["004"]
 writer: null
 reviewer: null
 commit: null
@@ -12,8 +12,8 @@ handoff: null
 ---
 
 ## Objetivo
-O Igor importa uma conversa real de estudo colando o link, cura e vê a
-conversa no `CONTEXTO.md`.
+O Igor importa uma conversa real de estudo colando o link, cura o relatório
+destilado e vê a conversa no `CONTEXTO.md`.
 
 ## Perfil planejado
 `STANDARD`. UI sobre rota existente.
@@ -24,11 +24,12 @@ conversa no `CONTEXTO.md`.
   ChatGPT" + "Importar conversa", com resultado legível (RF8) e atalho para
   Curadoria.
 - `docs/CHATGPT_REPORT_TEMPLATE.md` ganha seção "Importar pelo export".
-- Validação humana: uma conversa real de voz importada, curada, confirmada e
-  listada no `CONTEXTO.md`; resultado registrado no handoff.
+- Validação humana: uma conversa real de voz importada, relatório revisado
+  pelo Igor quanto a fidelidade, candidatos curados e listados no
+  `CONTEXTO.md`; resultado registrado no handoff.
 
 ## Testes
-Componente/E2E não-live com fixture: colar link, importar, ver resultado.
+E2E não-live com fixture e mock: colar link, importar, ver resultado.
 
 ## Gates
 STANDARD: focados, `pnpm typecheck`, `git diff --check`.

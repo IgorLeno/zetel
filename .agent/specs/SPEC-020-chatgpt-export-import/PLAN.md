@@ -1,45 +1,54 @@
 # Plano: Importar conversa do ChatGPT pelo export de dados
 
 ## Arquitetura
-Ver `SPEC.md` (Arquitetura, D1–D6). Em divergência, a SPEC prevalece.
-Entrada nova (link + pasta do export) desemboca no mesmo núcleo de importação
-da SPEC-018: material via `addFile`, imagens no vault, linha em
-`channel_imports`, curadoria e `CONTEXTO.md` inalterados.
+Ver `SPEC.md` (Arquitetura, D1–D7). Em divergência, a SPEC prevalece.
+Link + pasta do export → transcrição em memória → IA destila Relatório Zetel
+(formato D3) → `parseReport` → núcleo de importação da SPEC-018 (material,
+imagens citadas, `channel_imports`). Curadoria e `CONTEXTO.md` inalterados.
+A transcrição bruta nunca é persistida.
 
 ## Etapas de implementacao
 1. 001 — Igor gera e extrai um export real; agente cria fixture anonimizada
    mínima (uma conversa com texto, voz, imagem e branch editado) em
    `tests/fixtures/chatgpt-export/` e registra os campos confirmados em
    `.agent/ARCHITECTURE.md`. Decide D4.
-2. 002 — `lib/chatgpt-export.ts` puro: link, ramo ativo, transcrição.
-3. 003 — Localizar no export, setting `chatgpt_export_dir`, extração do
-   núcleo de `importOne`, rota de importação, `readReport` por subpasta.
-4. 004 — UI (campo + botão no cartão e em Fontes), docs de uso e validação
+2. 002 — `lib/chatgpt-export.ts` puro: link, ramo ativo, transcrição em texto.
+3. 003 — `lib/chatgpt-export-locate.ts` (achar conversa e imagens na pasta) e
+   `lib/conversation-distill.ts` (prompt, IA, `parseReport`, nova tentativa);
+   sem persistência.
+4. 004 — Setting `chatgpt_export_dir`, núcleo de `importOne` exposto, rota de
+   importação com identidade pelo hash da transcrição.
+5. 005 — UI (campo + botão no cartão e em Fontes), docs de uso e validação
    humana com uma conversa real de estudo.
 
 ## Interfaces e dados
-- Setting: `chatgpt_export_dir` (string, caminho absoluto validado).
+- Setting: `chatgpt_export_dir` (string, caminho absoluto validado); modelo
+  da destilação = `curation_model` existente.
 - Rota: `POST /api/zetels/[id]/conversations/import` `{ link: string }` →
   `200 { status: 'imported'|'unchanged'|'new_version', counts }`,
   `400 { reason: 'invalid_link'|'share_link_unsupported' }`,
-  `404 { reason: 'not_in_export' }`, `409 { reason: 'export_not_configured' }`,
-  `413 { reason: 'export_too_large' }`.
-- Vault: `<vault>/zetels/<slug>/arquivos/conversas/`,
-  `<vault>/zetels/<slug>/imagens/conversas/`.
+  `404 { reason: 'not_in_export' }`,
+  `409 { reason: 'export_not_configured'|'no_api_key' }`,
+  `413 { reason: 'export_too_large' }`,
+  `502 { reason: 'distill_failed' }`.
+- Vault: relatório em `<vault>/zetels/<slug>/arquivos/relatorios/`, imagens
+  citadas em `<vault>/zetels/<slug>/imagens/relatorios/` (iguais à SPEC-018).
 - Banco: sem migration; `zetel_files.source_kind = 'chatgpt_conversation'`,
-  `channel_imports.channel_path = 'chatgpt:<uuid>'`.
+  `channel_imports.channel_path = 'chatgpt:<uuid>'`,
+  `channel_imports.content_hash` = sha256 da transcrição.
 
 ## Estrategia de testes
-RED primeiro em 002 e 003 com a fixture da 001. Regressão: suíte do curador
-(SPEC-018) sem mudança de teste.
+RED primeiro em 002–004 com a fixture da 001; OpenRouter sempre mockado.
+Regressão: suíte do curador (SPEC-018) sem mudança de teste. Teste dedicado
+garante que o texto da transcrição não aparece em vault, SQLite nem logs.
 
 ## Rollout e rollback
 Aditivo; sem setting nada aparece além de "Configurar export". Rollback =
-esconder UI; materiais importados permanecem.
+esconder UI; relatórios importados permanecem.
 
 ## Verificacao
-- 002: `pnpm exec vitest run tests/unit/chatgpt-export.test.ts`, typecheck.
-- 003: FULL — `pnpm test:ci`, `pnpm typecheck`, `pnpm build`,
+- 002, 003: focados, `pnpm typecheck`, `git diff --check`.
+- 004: FULL — `pnpm test:ci`, `pnpm typecheck`, `pnpm build`,
   `pnpm test:coverage`, `git diff --check`.
-- 004: focados + validação humana: conversa real importada, curada e listada
-  no `CONTEXTO.md`.
+- 005: focados + validação humana: conversa real importada como relatório,
+  curada e listada no `CONTEXTO.md`.

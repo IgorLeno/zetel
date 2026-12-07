@@ -1,6 +1,6 @@
 ---
 id: "002"
-title: "Transcricao deterministica da conversa"
+title: "Transcricao em memoria do ramo ativo"
 status: DRAFT
 blocked_by: ["001"]
 writer: null
@@ -12,26 +12,28 @@ handoff: null
 ---
 
 ## Objetivo
-Uma conversa do export vira transcrição Markdown determinística do ramo
-ativo, sem I/O.
+Uma conversa do export vira texto determinístico do ramo ativo, sem I/O,
+pronto para ser destilado.
 
 ## Perfil planejado
 `STANDARD`, até uma revisão `engineering-quality`. Módulo puro novo.
 
 ## Criterios de aceitacao
 - `parseConversationLink(url)` → `{ ok: true, id }` ou
-  `{ ok: false, reason: invalid_link | share_link_unsupported }` (RF2).
+  `{ ok: false, reason: invalid_link | share_link_unsupported }` (RF2),
+  aceitando link de Project `/g/<projeto>/c/<uuid>`.
 - `linearize(conversation)` segue `current_node` → raiz por `parent`;
   ciclo ou pai ausente encerram sem erro.
-- `renderTranscript(conversation)` → `{ markdown, imageRefs, counts }` com
-  frontmatter `zetel_transcript: 1` e blocos `## Igor` / `## ChatGPT` (RF4).
+- `renderTranscript(conversation, imageNames)` → `{ text, imageRefs, counts }`
+  com falas `Igor:` / `ChatGPT:` e marcadores `[imagem: <nome>]` (RF4).
 - Sistema, ocultas, ferramenta sem mídia e tipos desconhecidos omitidos e
-  contados; mesma entrada → mesmo Markdown.
-- Transcrição > 1 MB cortada com marcador e contagem (RNF4).
+  contados; mesma entrada → mesmo texto.
+- Acima de 400 000 caracteres mantém o fim da conversa e marca o corte
+  (RNF4).
 
 ## Testes
 Unit com a fixture da 001 e variações em memória (branch, ciclo, tipo
-desconhecido, link de Project, share, query/hash).
+desconhecido, link de Project, share, query/hash, corte).
 
 ## Gates
 STANDARD: focados, `pnpm typecheck`, `git diff --check`.

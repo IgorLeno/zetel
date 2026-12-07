@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "spec": {
     "id": "SPEC-020-chatgpt-export-import",
     "kind": "full",
@@ -18,7 +18,7 @@
     },
     {
       "id": "002",
-      "title": "Transcricao deterministica da conversa",
+      "title": "Transcricao em memoria do ramo ativo",
       "status": "DRAFT",
       "blocked_by": [
         "001"
@@ -26,7 +26,7 @@
     },
     {
       "id": "003",
-      "title": "Importar conversa do export para o Zetel",
+      "title": "Localizar no export e destilar relatorio pela IA",
       "status": "DRAFT",
       "blocked_by": [
         "002"
@@ -34,10 +34,18 @@
     },
     {
       "id": "004",
-      "title": "UI de importacao e validacao humana",
+      "title": "Importar relatorio destilado no Zetel",
       "status": "DRAFT",
       "blocked_by": [
         "003"
+      ]
+    },
+    {
+      "id": "005",
+      "title": "UI de importacao e validacao humana",
+      "status": "DRAFT",
+      "blocked_by": [
+        "004"
       ]
     }
   ],

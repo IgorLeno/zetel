@@ -5,9 +5,10 @@ Kind: full
 Status: PENDING_APPROVAL
 
 O Igor cola o link `chatgpt.com/c/<id>`; o Zetel acha a conversa na pasta do
-export oficial de dados do ChatGPT (extraída uma vez), gera transcrição
-Markdown determinística do ramo ativo (inclusive voz, se o export trouxer) com
-as imagens, e a importa como material versionado reusando `channel_imports`,
-curadoria e `CONTEXTO.md` da SPEC-018. Sem migration, sem rede, sem tocar
-outras conversas do export. GIF/HTML e contexto no chat do Zetel ficam para
-specs próprias. Tarefa 001 confirma o formato real com um export do Igor.
+export oficial do ChatGPT (extraída uma vez), monta a transcrição do ramo
+ativo só em memória e pede à IA um Relatório Zetel (formato D3 da SPEC-018)
+destilado dela. O relatório passa pelo parser existente e entra pelo mesmo
+fluxo de importação, curadoria e `CONTEXTO.md`, com as imagens citadas. A
+conversa bruta nunca é gravada (D7, Igor 2026-12-07). Identidade pelo hash da
+transcrição evita re-destilar. Sem migration. GIF/HTML e contexto no chat do
+Zetel ficam para specs próprias. Tarefa 001 confirma o formato real.
