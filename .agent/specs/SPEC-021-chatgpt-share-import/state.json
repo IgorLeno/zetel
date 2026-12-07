@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 20,
+  "revision": 21,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -37,7 +37,7 @@
     {
       "id": "003",
       "title": "Buscar compartilhamento e destilar relatorio pela IA",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "002"
       ],
@@ -69,7 +69,7 @@
     "id": "task-003-20261207",
     "agent": "claude-code",
     "task_id": "003",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-07T20:51:34.589Z",
     "execution_profile": "FULL",
     "profile_justification": "Requisicao externa a partir do servidor (SSRF, limites, timeout) e envio de conteudo privado ao OpenRouter.",
@@ -135,7 +135,10 @@
     ],
     "done_at": "2026-12-07T20:55:49.620Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-07T20:58:02.679Z",
+    "delivery_commit": "1239b2d41475e6bff57af6eef1dcb0372d3f392f",
+    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/003-fetch-distill-1239b2d.md"
   },
   "approval": {
     "spec": true,
