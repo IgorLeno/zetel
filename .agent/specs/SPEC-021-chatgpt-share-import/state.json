@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 15,
+  "revision": 20,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -37,10 +37,16 @@
     {
       "id": "003",
       "title": "Buscar compartilhamento e destilar relatorio pela IA",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "002"
-      ]
+      ],
+      "execution_profile": "FULL",
+      "profile_justification": "Requisicao externa a partir do servidor (SSRF, limites, timeout) e envio de conteudo privado ao OpenRouter.",
+      "reviews_requested": 0,
+      "review_justification": "Host fixo no servidor e uuid validado por regex; todos os caminhos de rede e destilacao cobertos por testes com fetch/OpenRouter mockados; sem persistencia nesta tarefa. Review independente pode ser pedido pelo Igor antes da 004.",
+      "validation": "PASS",
+      "review_result": "NOT_REQUIRED"
     },
     {
       "id": "004",
@@ -60,22 +66,23 @@
     }
   ],
   "session": {
-    "id": "task-002-20261207",
+    "id": "task-003-20261207",
     "agent": "claude-code",
-    "task_id": "002",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-07T20:42:13.132Z",
-    "execution_profile": "STANDARD",
-    "profile_justification": "Modulo puro novo (lib/chatgpt-share.ts) com testes unitarios; sem I/O, persistencia, banco ou seguranca de runtime.",
+    "task_id": "003",
+    "status": "DONE",
+    "started_at": "2026-12-07T20:51:34.589Z",
+    "execution_profile": "FULL",
+    "profile_justification": "Requisicao externa a partir do servidor (SSRF, limites, timeout) e envio de conteudo privado ao OpenRouter.",
     "reviews_requested": 0,
-    "validating_at": "2026-12-07T20:43:20.584Z",
+    "review_justification": "Host fixo no servidor e uuid validado por regex; todos os caminhos de rede e destilacao cobertos por testes com fetch/OpenRouter mockados; sem persistencia nesta tarefa. Review independente pode ser pedido pelo Igor antes da 004.",
+    "validating_at": "2026-12-07T20:53:26.547Z",
     "validation_result": "PASS",
-    "fixed_point": "e5f72c50dcf95846669ad74e5c5896fb41fcdfdb1dce698af5078d4a86d502c7",
+    "fixed_point": "c56e4760160fc0fcfde5419b8a20f4e64fe0e14bee890ea6d80511f997741f64",
     "review_aggregate": null,
     "aggregated_at": null,
     "review_result": {},
-    "reviewing_at": "2026-12-07T20:43:24.647Z",
-    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/002-validation.json",
+    "reviewing_at": "2026-12-07T20:55:38.034Z",
+    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/003-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -84,7 +91,30 @@
           "exec",
           "vitest",
           "run",
-          "tests/unit/chatgpt-share.test.ts"
+          "tests/unit/chatgpt-share.test.ts",
+          "tests/unit/chatgpt-share-fetch.test.ts",
+          "tests/unit/conversation-distill.test.ts"
+        ]
+      },
+      {
+        "category": "build",
+        "argv": [
+          "pnpm",
+          "build"
+        ]
+      },
+      {
+        "category": "test-ci",
+        "argv": [
+          "pnpm",
+          "test:ci"
+        ]
+      },
+      {
+        "category": "coverage",
+        "argv": [
+          "pnpm",
+          "test:coverage"
         ]
       },
       {
@@ -103,12 +133,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-07T20:43:29.771Z",
+    "done_at": "2026-12-07T20:55:49.620Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-07T20:44:42.132Z",
-    "delivery_commit": "7909742612b2dff0a49e1f263245b5600f56f97a",
-    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/002-transcript-7909742.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

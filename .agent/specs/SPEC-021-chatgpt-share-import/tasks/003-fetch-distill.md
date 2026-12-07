@@ -1,14 +1,18 @@
 ---
 id: "003"
 title: "Buscar compartilhamento e destilar relatorio pela IA"
-status: DRAFT
+status: DONE
 blocked_by: ["002"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: NOT_REQUIRED
 handoff: null
+execution_profile: FULL
+profile_justification: "Requisicao externa a partir do servidor (SSRF, limites, timeout) e envio de conteudo privado ao OpenRouter."
+validation: PASS
+validated_at: "2026-12-07T20:55:38.034Z"
 ---
 
 ## Objetivo

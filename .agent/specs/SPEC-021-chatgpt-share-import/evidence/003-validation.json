@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "task_id": "003",
+  "execution_profile": "FULL",
+  "state_revision": 18,
+  "git_head": "724b8124927acebb984fe97d01c8bdcff2972896",
+  "tree_fingerprint": "2865854b05d396c07d042d84dbbe3ae1e159981cfd1c4f6729457f0fd1cac046",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "11b995c0bf4cafad4cc87486ba322d0ecd78f6866695fa4c9cfcbabd847b56a7",
+  "task_fingerprint": "00720919f527a8e5156a010ca38739a4b2151c7e42ffe2c3d44900a1c9e67164",
+  "plan_fingerprint": "28d21139e393c426991101d8aaeb10ac2216eec403560199811e9d6d94f163c1",
+  "fixed_point": "c56e4760160fc0fcfde5419b8a20f4e64fe0e14bee890ea6d80511f997741f64",
+  "commands": [
+    {
+      "category": "focused",
+      "argv": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "tests/unit/chatgpt-share.test.ts",
+        "tests/unit/chatgpt-share-fetch.test.ts",
+        "tests/unit/conversation-distill.test.ts"
+      ],
+      "started_at": "2026-12-07T20:53:26.559Z",
+      "completed_at": "2026-12-07T20:53:28.265Z",
+      "duration_ms": 1705,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "0d8a8f931bf922506f46fffdaa69d6a7778cb22e1219befd18a90375495e4f89",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 409,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  732ms (transform 171ms, setup 57ms, collect 285ms, tests 83ms, environment 1ms, prepare 199ms)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "build",
+      "argv": [
+        "pnpm",
+        "build"
+      ],
+      "started_at": "2026-12-07T20:53:28.265Z",
+      "completed_at": "2026-12-07T20:54:34.888Z",
+      "duration_ms": 66622,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "a401751c81acc38e3009b270205f34bb42a56d5544f2a53c4bd635ff7468fe28",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 4273,
+        "stderr_bytes": 0,
+        "stdout_preview": "ƒ  (Dynamic)  server-rendered on demand",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "test-ci",
+      "argv": [
+        "pnpm",
+        "test:ci"
+      ],
+      "started_at": "2026-12-07T20:54:34.888Z",
+      "completed_at": "2026-12-07T20:55:03.289Z",
+      "duration_ms": 28400,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "a5e1cbdcf8a04e12b6552e1b882c9bf1b856ffe6ba91a85127099b23052780bd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 176152,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  5.37s (transform 3.36s, setup 1.68s, collect 16.78s, tests 27.19s, environment 18ms, prepare 6.13s)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "coverage",
+      "argv": [
+        "pnpm",
+        "test:coverage"
+      ],
+      "started_at": "2026-12-07T20:55:03.290Z",
+      "completed_at": "2026-12-07T20:55:34.442Z",
+      "duration_ms": 31152,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "7beccd65efe21e88ac90830d910c532b43d807d3a8c11f823f7c93fa78a28f16",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 22494,
+        "stderr_bytes": 0,
+        "stdout_preview": "-------------------|---------|----------|---------|---------|-------------------",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "typecheck",
+      "argv": [
+        "pnpm",
+        "typecheck"
+      ],
+      "started_at": "2026-12-07T20:55:34.442Z",
+      "completed_at": "2026-12-07T20:55:37.958Z",
+      "duration_ms": 3516,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e87f658d79ce7cab0c3553cf450dd8c27dcdc625c97bd411e30fd4140a9e951f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 74,
+        "stderr_bytes": 0,
+        "stdout_preview": "> tsc --noEmit",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "diff-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-07T20:55:37.958Z",
+      "completed_at": "2026-12-07T20:55:37.964Z",
+      "duration_ms": 6,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    }
+  ],
+  "waivers": [],
+  "recorded_at": "2026-12-07T20:55:37.983Z",
+  "validation_result": "PASS"
+}
