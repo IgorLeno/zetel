@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 9,
+  "revision": 14,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -24,10 +24,15 @@
     {
       "id": "002",
       "title": "Transcricao em memoria do ramo ativo",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "001"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Modulo puro novo (lib/chatgpt-share.ts) com testes unitarios; sem I/O, persistencia, banco ou seguranca de runtime.",
+      "reviews_requested": 0,
+      "validation": "PASS",
+      "review_result": "NOT_REQUIRED"
     },
     {
       "id": "003",
@@ -55,31 +60,38 @@
     }
   ],
   "session": {
-    "id": "task-001-20261207",
+    "id": "task-002-20261207",
     "agent": "claude-code",
-    "task_id": "001",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-07T20:37:38.895Z",
-    "execution_profile": "FAST",
-    "profile_justification": "So fixture anonimizada escrita a mao e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
+    "task_id": "002",
+    "status": "DONE",
+    "started_at": "2026-12-07T20:42:13.132Z",
+    "execution_profile": "STANDARD",
+    "profile_justification": "Modulo puro novo (lib/chatgpt-share.ts) com testes unitarios; sem I/O, persistencia, banco ou seguranca de runtime.",
     "reviews_requested": 0,
-    "validating_at": "2026-12-07T20:38:44.184Z",
+    "validating_at": "2026-12-07T20:43:20.584Z",
     "validation_result": "PASS",
-    "fixed_point": "9ad73199edce3132d1b21fc96f11edc1edaa94beafb02df54b5ea5e0cbedf009",
+    "fixed_point": "e5f72c50dcf95846669ad74e5c5896fb41fcdfdb1dce698af5078d4a86d502c7",
     "review_aggregate": null,
     "aggregated_at": null,
     "review_result": {},
-    "reviewing_at": "2026-12-07T20:38:44.284Z",
-    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/001-validation.json",
+    "reviewing_at": "2026-12-07T20:43:24.647Z",
+    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/002-validation.json",
     "gates_plan": [
       {
         "category": "focused",
         "argv": [
-          "python3",
-          "-m",
-          "json.tool",
-          "tests/fixtures/chatgpt-share/conversation.json",
-          "/dev/null"
+          "pnpm",
+          "exec",
+          "vitest",
+          "run",
+          "tests/unit/chatgpt-share.test.ts"
+        ]
+      },
+      {
+        "category": "typecheck",
+        "argv": [
+          "pnpm",
+          "typecheck"
         ]
       },
       {
@@ -91,12 +103,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-07T20:38:46.128Z",
+    "done_at": "2026-12-07T20:43:29.771Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-07T20:41:19.993Z",
-    "delivery_commit": "25e63e93f5d46dfee67acbec3202cdd88895b999",
-    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/001-share-fixture-25e63e9.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,
