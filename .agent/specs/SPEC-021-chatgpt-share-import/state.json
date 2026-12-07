@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 8,
+  "revision": 9,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -13,7 +13,7 @@
     {
       "id": "001",
       "title": "Fixture anonimizada do JSON de compartilhamento",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [],
       "execution_profile": "FAST",
       "profile_justification": "So fixture anonimizada escrita a mao e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
@@ -58,7 +58,7 @@
     "id": "task-001-20261207",
     "agent": "claude-code",
     "task_id": "001",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-07T20:37:38.895Z",
     "execution_profile": "FAST",
     "profile_justification": "So fixture anonimizada escrita a mao e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
@@ -93,7 +93,10 @@
     ],
     "done_at": "2026-12-07T20:38:46.128Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-07T20:41:19.993Z",
+    "delivery_commit": "25e63e93f5d46dfee67acbec3202cdd88895b999",
+    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/001-share-fixture-25e63e9.md"
   },
   "approval": {
     "spec": true,
