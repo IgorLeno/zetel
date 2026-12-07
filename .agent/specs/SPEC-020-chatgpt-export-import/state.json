@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "spec": {
+    "id": "SPEC-020-chatgpt-export-import",
+    "kind": "full",
+    "status": "READY_FOR_APPROVAL",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "active_task": null,
+  "tasks": [
+    {
+      "id": "001",
+      "title": "Fixture real do export e campos confirmados",
+      "status": "DRAFT",
+      "blocked_by": []
+    },
+    {
+      "id": "002",
+      "title": "Transcricao deterministica da conversa",
+      "status": "DRAFT",
+      "blocked_by": [
+        "001"
+      ]
+    },
+    {
+      "id": "003",
+      "title": "Importar conversa do export para o Zetel",
+      "status": "DRAFT",
+      "blocked_by": [
+        "002"
+      ]
+    },
+    {
+      "id": "004",
+      "title": "UI de importacao e validacao humana",
+      "status": "DRAFT",
+      "blocked_by": [
+        "003"
+      ]
+    }
+  ],
+  "session": {
+    "id": null,
+    "agent": null,
+    "task_id": null,
+    "status": null
+  },
+  "approval": {
+    "spec": false,
+    "plan": false,
+    "tasks": false,
+    "architecture_decisions": false
+  }
+}
