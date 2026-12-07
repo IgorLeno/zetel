@@ -1,20 +1,27 @@
 {
   "schema_version": 1,
-  "revision": 3,
+  "revision": 7,
   "spec": {
     "id": "SPEC-020-chatgpt-export-import",
     "kind": "full",
-    "status": "READY_FOR_APPROVAL",
-    "approved_by": null,
-    "approved_at": null
+    "status": "BLOCKED",
+    "approved_by": "Igor",
+    "approved_at": "2026-12-07T20:11:49.966Z",
+    "reason": "Substituida pela SPEC-021-chatgpt-share-import (export traz todas as conversas; recusado pelo Igor em 2026-12-07).",
+    "return_to": "APPROVED"
   },
-  "active_task": null,
+  "active_task": "001",
   "tasks": [
     {
       "id": "001",
       "title": "Fixture real do export e campos confirmados",
-      "status": "DRAFT",
-      "blocked_by": []
+      "status": "BLOCKED",
+      "blocked_by": [],
+      "execution_profile": "FAST",
+      "profile_justification": "So fixture anonimizada e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
+      "reviews_requested": 0,
+      "reason": "Substituida pela SPEC-021-chatgpt-share-import (export traz todas as conversas; recusado pelo Igor em 2026-12-07).",
+      "return_to": "IN_PROGRESS"
     },
     {
       "id": "002",
@@ -50,15 +57,65 @@
     }
   ],
   "session": {
-    "id": null,
-    "agent": null,
-    "task_id": null,
-    "status": null
+    "id": "task-001-20261207",
+    "agent": "claude-code",
+    "task_id": "001",
+    "status": "BLOCKED",
+    "started_at": "2026-12-07T20:12:31.940Z",
+    "execution_profile": "FAST",
+    "profile_justification": "So fixture anonimizada e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime.",
+    "reviews_requested": 0,
+    "reason": "Substituida pela SPEC-021-chatgpt-share-import (export traz todas as conversas; recusado pelo Igor em 2026-12-07).",
+    "return_to": "IN_PROGRESS",
+    "handoff": "handoffs/001-superseded.md"
   },
   "approval": {
-    "spec": false,
-    "plan": false,
-    "tasks": false,
-    "architecture_decisions": false
+    "spec": true,
+    "plan": true,
+    "tasks": true,
+    "architecture_decisions": true,
+    "integrity": {
+      "algorithm": "SHA-256",
+      "format_version": 1,
+      "manifest": [
+        {
+          "path": "PLAN.md",
+          "sha256": "3c1dcf588d0f1536ce4e1d90eacff0cd5f60acc7a01629aaad8e624c3b9d121e"
+        },
+        {
+          "path": "SPEC.md",
+          "sha256": "6869c7ef216ec9fd7b45559577506b332b07e7216900b82631cd5caf29f8a767"
+        },
+        {
+          "path": "TASKS.md",
+          "sha256": "d81bc67127fca15ec61e8b548ce25a6b70162b7fc85da8dbb14120d11fb36673"
+        },
+        {
+          "path": "tasks/001-export-fixture.md",
+          "sha256": "fabac23e0540922774481f83458423e041d48cb39a37faa9755edfae08f44cab"
+        },
+        {
+          "path": "tasks/002-transcript.md",
+          "sha256": "184fb5f41f888971811844ed6a4555e0db2268cffe2a8340b977d412b80aa828"
+        },
+        {
+          "path": "tasks/003-locate-distill.md",
+          "sha256": "3b09ee3a0ca2386830383afdbce2bf8bccc9daad7df680d502faafb0d4f5acd8"
+        },
+        {
+          "path": "tasks/004-import.md",
+          "sha256": "800a508a2f1c0e48b6b4f88ac6b121e28e9263b81d921fe7c951fe188f2f8b83"
+        },
+        {
+          "path": "tasks/005-ui-validation.md",
+          "sha256": "e90db750d86942f6fa8424b16bfe2a91933fe6a5f23affc68dc526a0bb294f79"
+        }
+      ],
+      "digest": "741575499d6e58a186347be97b49f3323d08b570b82e59f3d2ce9855c65e3786",
+      "kind": "full",
+      "confirmed_human": true,
+      "approved_by": "Igor",
+      "approved_at": "2026-12-07T20:11:49.966Z"
+    }
   }
 }

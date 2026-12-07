@@ -1,7 +1,7 @@
 ---
 id: "001"
 title: "Fixture real do export e campos confirmados"
-status: DRAFT
+status: IN_PROGRESS
 blocked_by: []
 writer: null
 reviewer: null
@@ -9,6 +9,8 @@ commit: null
 push: null
 review_result: pending
 handoff: null
+execution_profile: FAST
+profile_justification: "So fixture anonimizada e documentacao em ARCHITECTURE.md; sem codigo de produto, banco ou seguranca de runtime."
 ---
 
 ## Objetivo

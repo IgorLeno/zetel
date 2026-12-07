@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "spec": {
+    "id": "SPEC-021-chatgpt-share-import",
+    "kind": "full",
+    "status": "READY_FOR_APPROVAL",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "active_task": null,
+  "tasks": [
+    {
+      "id": "001",
+      "title": "Fixture anonimizada do JSON de compartilhamento",
+      "status": "DRAFT",
+      "blocked_by": []
+    },
+    {
+      "id": "002",
+      "title": "Transcricao em memoria do ramo ativo",
+      "status": "DRAFT",
+      "blocked_by": [
+        "001"
+      ]
+    },
+    {
+      "id": "003",
+      "title": "Buscar compartilhamento e destilar relatorio pela IA",
+      "status": "DRAFT",
+      "blocked_by": [
+        "002"
+      ]
+    },
+    {
+      "id": "004",
+      "title": "Importar relatorio destilado no Zetel",
+      "status": "DRAFT",
+      "blocked_by": [
+        "003"
+      ]
+    },
+    {
+      "id": "005",
+      "title": "UI de importacao e validacao humana",
+      "status": "DRAFT",
+      "blocked_by": [
+        "004"
+      ]
+    }
+  ],
+  "session": {
+    "id": null,
+    "agent": null,
+    "task_id": null,
+    "status": null
+  },
+  "approval": {
+    "spec": false,
+    "plan": false,
+    "tasks": false,
+    "architecture_decisions": false
+  }
+}
