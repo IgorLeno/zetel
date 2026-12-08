@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 26,
+  "revision": 27,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -51,7 +51,7 @@
     {
       "id": "004",
       "title": "Importar relatorio destilado no Zetel",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "003"
       ],
@@ -75,7 +75,7 @@
     "id": "task-004-20261207",
     "agent": "claude-code",
     "task_id": "004",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-07T20:58:59.799Z",
     "execution_profile": "FULL",
     "profile_justification": "Persistencia no vault e SQLite via nucleo de importacao da SPEC-018 e rota nova com dados privados.",
@@ -143,7 +143,10 @@
     ],
     "done_at": "2026-12-07T21:03:30.090Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-08T05:30:46.029Z",
+    "delivery_commit": "106b44f4734e87ea2ca232d81d073d502346a326",
+    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/004-import-106b44f.md"
   },
   "approval": {
     "spec": true,
