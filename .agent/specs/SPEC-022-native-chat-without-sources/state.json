@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "spec": {
+    "id": "SPEC-022-native-chat-without-sources",
+    "kind": "full",
+    "status": "READY_FOR_APPROVAL",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "active_task": null,
+  "tasks": [
+    {
+      "id": "001",
+      "title": "Chat sem fontes no servidor",
+      "status": "DRAFT",
+      "blocked_by": []
+    },
+    {
+      "id": "002",
+      "title": "Conversar com o Zetel na tela sem fontes",
+      "status": "DRAFT",
+      "blocked_by": [
+        "001"
+      ]
+    }
+  ],
+  "session": {
+    "id": null,
+    "agent": null,
+    "task_id": null,
+    "status": null
+  },
+  "approval": {
+    "spec": false,
+    "plan": false,
+    "tasks": false,
+    "architecture_decisions": false
+  }
+}
