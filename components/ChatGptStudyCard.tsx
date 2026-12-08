@@ -100,14 +100,14 @@ export function ChatGptStudyCard({
       <div className="chatgpt-card-body">
         <h2 id="chatgpt-card-title" className="ce-t">Estudar com o ChatGPT</h2>
         <p className="ce-s">
-          A conversa acontece no ChatGPT. O Zetel prepara o começo e guarda o que você estudou.
+          Converse no ChatGPT e importe a conversa pelo link de compartilhamento. O Zetel guarda o essencial.
         </p>
 
         {watch.status === 'no-channel' ? (
           <div className="chatgpt-notice warn" role="status">
-            <strong>Configure o canal</strong>
+            <strong>Canal não configurado</strong>
             <span>
-              O Zetel recebe os relatórios por um repositório GitHub (o canal). Defina o clone local dele
+              Opcional: para receber Relatórios Zetel por um repositório GitHub (o canal), defina o clone local dele
               (<code>channel_dir</code>) em <Link href="/configuracoes">Configurações</Link>.
             </span>
           </div>
@@ -126,41 +126,22 @@ export function ChatGptStudyCard({
           </div>
         )}
 
-        <ol className="chatgpt-steps">
-          <li>
-            <div className="chatgpt-step-head">
-              <span className="chatgpt-step-n" aria-hidden>1</span>
-              <strong>Preparar o Project</strong>
-              <span className="chatgpt-step-tag">primeira vez</span>
-            </div>
-            <p>Crie um Project no ChatGPT para este estudo e cole a instrução nas instruções do Project.</p>
-            <div className="chatgpt-step-actions">
-              <button type="button" className="btn btn-sm" onClick={() => void copy('instrucao')}>Copiar instrução</button>
-            </div>
-          </li>
-          <li>
-            <div className="chatgpt-step-head">
-              <span className="chatgpt-step-n" aria-hidden>2</span>
-              <strong>Conversar</strong>
-            </div>
-            <p>Abra o ChatGPT e comece a conversa com a abertura, para ele retomar de onde você parou.</p>
-            <div className="chatgpt-step-actions">
-              <button type="button" className="btn primary" onClick={openChatGpt}>Abrir ChatGPT</button>
-              <button type="button" className="btn btn-sm" onClick={() => void copy('abertura')}>Copiar abertura</button>
-            </div>
-          </li>
-          <li>
-            <div className="chatgpt-step-head">
-              <span className="chatgpt-step-n" aria-hidden>3</span>
-              <strong>Registrar</strong>
-            </div>
-            <ChatGptShareImport zetelId={zetelId} />
-            <p className="field-hint">
-              Ou peça <strong>“Gere o Relatório Zetel”</strong> e envie o <code>.md</code> e as imagens
-              para <code>inbox/{slug}/</code> no canal. O Zetel detecta sozinho.
-            </p>
-          </li>
-        </ol>
+        <div className="chatgpt-import">
+          <h3 className="chatgpt-import-t">Importar conversa</h3>
+          <ChatGptShareImport zetelId={zetelId} />
+        </div>
+
+        <div className="chatgpt-actions">
+          <button type="button" className="btn btn-sm" onClick={openChatGpt}>Abrir ChatGPT</button>
+          <button type="button" className="btn btn-sm" onClick={() => void copy('instrucao')}
+            title="Cole nas instruções do Project do ChatGPT (primeira vez)">
+            Copiar instrução
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => void copy('abertura')}
+            title="Primeira mensagem da conversa, para retomar de onde parou">
+            Copiar abertura
+          </button>
+        </div>
 
         {copied && <p className="feedback ok" role="status">{COPY_LABEL[copied]}</p>}
         {manualCopy && (

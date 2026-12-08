@@ -1131,20 +1131,15 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round
   animation: rise-in .6s var(--ease);
 }
 .chatgpt-card-body .ce-t, .chatgpt-card-body > .ce-s { text-align: center; margin: 0; }
-.chatgpt-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.chatgpt-steps li {
+.chatgpt-import {
   display: flex; flex-direction: column; gap: 6px;
   padding: 14px 16px; border-radius: var(--r-md);
   background: var(--surface); box-shadow: var(--shadow-sm);
 }
-.chatgpt-steps p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.5; }
-.chatgpt-step-head { display: flex; align-items: center; gap: 10px; }
-.chatgpt-step-n {
-  width: 24px; height: 24px; flex: none; display: grid; place-items: center;
-  border-radius: 50%; background: var(--p-tint); color: var(--p-strong);
-  font-size: 12.5px; font-weight: 800;
-}
-.chatgpt-step-tag { color: var(--text-3); font-size: 12px; font-weight: 700; }
+.chatgpt-import-t { margin: 0; font-size: 16px; font-weight: 800; }
+.chatgpt-import .web-link-form { background: none; border: 0; padding: 0; margin: 0; }
+.chatgpt-share-import .input { flex: 1 1 240px; min-width: 0; }
+.chatgpt-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .chatgpt-step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .chatgpt-notice {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
