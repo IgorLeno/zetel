@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "task_id": "005",
+  "execution_profile": "STANDARD",
+  "state_revision": 30,
+  "git_head": "551bd691dcde251bf132b7a58dd61d124cfea24d",
+  "tree_fingerprint": "1da6c5fddb14e83d838d851bf21794b68e184e40e2976c13510d88c59d84edfa",
+  "tracked_diff_sha256": "7da49343d1ae6927bbb55c27196b2c187a07a8889e5fd9cf9b80836779a62977",
+  "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "4e4c05165fbead78cc98f41ce778a90e49d575186920d0318d05317713b3acc7",
+  "task_fingerprint": "505cbceb57999231e862d3c5144e6a4a40959d6d60d34bd4ccaf27bad9bb0acd",
+  "plan_fingerprint": "f1a5a904aaa2657583a6e42a4e5ace13700b432a03e81369cd42ff8278a36db0",
+  "fixed_point": "1813649f726dfc423776ba68025b36e1e0ad794d32b1c1dc902b610a90dc736d",
+  "commands": [
+    {
+      "category": "focused",
+      "argv": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "tests/integration/context-publish.test.ts",
+        "tests/unit/context-export.test.ts",
+        "tests/unit/ui",
+        "tests/unit/chatgpt-study",
+        "tests/unit/report-format.test.ts"
+      ],
+      "started_at": "2026-12-08T05:39:26.466Z",
+      "completed_at": "2026-12-08T05:39:30.303Z",
+      "duration_ms": 3835,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "0d17f36b7126e4978197ce49bccaf0e965fb62a7d99481648135f787398f2e5b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 819,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  2.86s (transform 575ms, setup 311ms, collect 1.19s, tests 3.21s, environment 3ms, prepare 676ms)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "focused",
+      "argv": [
+        "pnpm",
+        "test:e2e:curator"
+      ],
+      "started_at": "2026-12-08T05:39:30.304Z",
+      "completed_at": "2026-12-08T05:39:51.515Z",
+      "duration_ms": 21210,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "99a1b30614f4be82bccae9704bbb995c53bcc47fc950d3ba75954b85f665f032",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 837,
+        "stderr_bytes": 0,
+        "stdout_preview": "  2 passed (20.2s)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "typecheck",
+      "argv": [
+        "pnpm",
+        "typecheck"
+      ],
+      "started_at": "2026-12-08T05:39:51.515Z",
+      "completed_at": "2026-12-08T05:39:57.668Z",
+      "duration_ms": 6153,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e87f658d79ce7cab0c3553cf450dd8c27dcdc625c97bd411e30fd4140a9e951f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 74,
+        "stderr_bytes": 0,
+        "stdout_preview": "> tsc --noEmit",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "diff-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-08T05:39:57.668Z",
+      "completed_at": "2026-12-08T05:39:57.674Z",
+      "duration_ms": 5,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    }
+  ],
+  "waivers": [],
+  "recorded_at": "2026-12-08T05:39:57.701Z",
+  "validation_result": "PASS"
+}

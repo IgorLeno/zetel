@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 27,
+  "revision": 32,
   "spec": {
     "id": "SPEC-021-chatgpt-share-import",
     "kind": "full",
@@ -65,30 +65,34 @@
     {
       "id": "005",
       "title": "UI de importacao e validacao humana",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "004"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "UI sobre rota existente, docs, E2E nao-live e ajuste deterministico em lib/context-export.ts (listar conversa por titulo/data, autorizado pelo Igor em 2026-12-08); sem banco, seguranca ou state machine.",
+      "reviews_requested": 0,
+      "validation": "PASS",
+      "review_result": "NOT_REQUIRED"
     }
   ],
   "session": {
-    "id": "task-004-20261207",
+    "id": "task-005-20261208",
     "agent": "claude-code",
-    "task_id": "004",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-07T20:58:59.799Z",
-    "execution_profile": "FULL",
-    "profile_justification": "Persistencia no vault e SQLite via nucleo de importacao da SPEC-018 e rota nova com dados privados.",
+    "task_id": "005",
+    "status": "DONE",
+    "started_at": "2026-12-08T05:34:03.626Z",
+    "execution_profile": "STANDARD",
+    "profile_justification": "UI sobre rota existente, docs, E2E nao-live e ajuste deterministico em lib/context-export.ts (listar conversa por titulo/data, autorizado pelo Igor em 2026-12-08); sem banco, seguranca ou state machine.",
     "reviews_requested": 0,
-    "review_justification": "Reuso do nucleo transacional ja revisado da SPEC-018; regressao garantida pela suite do curador sem mudanca de teste; testes de integracao cobrem persistencia, idempotencia e ausencia do texto bruto. Review independente pode ser pedido pelo Igor.",
-    "validating_at": "2026-12-07T21:01:19.653Z",
+    "validating_at": "2026-12-08T05:39:26.459Z",
     "validation_result": "PASS",
-    "fixed_point": "aa514a462482643f365dc7c65e0031a3d1457b9374f884bd257600364867abaa",
+    "fixed_point": "1813649f726dfc423776ba68025b36e1e0ad794d32b1c1dc902b610a90dc736d",
     "review_aggregate": null,
     "aggregated_at": null,
     "review_result": {},
-    "reviewing_at": "2026-12-07T21:03:24.911Z",
-    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/004-validation.json",
+    "reviewing_at": "2026-12-08T05:39:57.740Z",
+    "validation": ".agent/specs/SPEC-021-chatgpt-share-import/evidence/005-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -97,32 +101,18 @@
           "exec",
           "vitest",
           "run",
-          "tests/integration/conversation-import.test.ts",
-          "tests/integration/conversation-import-route.test.ts",
-          "tests/integration/report-import.test.ts",
-          "tests/integration/report-import-route.test.ts",
-          "tests/integration/curation.test.ts"
+          "tests/integration/context-publish.test.ts",
+          "tests/unit/context-export.test.ts",
+          "tests/unit/ui",
+          "tests/unit/chatgpt-study",
+          "tests/unit/report-format.test.ts"
         ]
       },
       {
-        "category": "build",
+        "category": "focused",
         "argv": [
           "pnpm",
-          "build"
-        ]
-      },
-      {
-        "category": "test-ci",
-        "argv": [
-          "pnpm",
-          "test:ci"
-        ]
-      },
-      {
-        "category": "coverage",
-        "argv": [
-          "pnpm",
-          "test:coverage"
+          "test:e2e:curator"
         ]
       },
       {
@@ -141,12 +131,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-07T21:03:30.090Z",
+    "done_at": "2026-12-08T05:40:05.246Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-08T05:30:46.029Z",
-    "delivery_commit": "106b44f4734e87ea2ca232d81d073d502346a326",
-    "handoff": ".agent/specs/SPEC-021-chatgpt-share-import/handoffs/004-import-106b44f.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

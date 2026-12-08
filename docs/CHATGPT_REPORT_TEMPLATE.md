@@ -117,6 +117,28 @@ ao calor trocado.
 - Nada do relatório vai para o vault sem sua confirmação na tela de curadoria.
 - O exemplo completo acima é fixture do parser (`tests/unit/report-format.test.ts`).
 
+## Importar pelo link de compartilhamento (SPEC-021)
+
+Caminho mais curto, sem relatório nem canal:
+
+1. Na conversa do ChatGPT, use **Compartilhar** e copie o link
+   `https://chatgpt.com/share/…` (o link `…/c/…` da barra de endereço é
+   privado e é recusado).
+2. No Zetel, cole o link em **Link de compartilhamento do ChatGPT** (cartão
+   **Estudar com o ChatGPT** ou "Fontes & notas" → Fontes) e clique
+   **Importar conversa**.
+3. O Zetel busca a conversa, inclusive as falas de voz transcritas, e pede à
+   IA um Relatório Zetel neste mesmo formato. Só o relatório entra no Zetel;
+   a conversa inteira não é gravada. Depois é a mesma **Curadoria**.
+4. Importar o mesmo link de novo não gasta IA se a conversa não mudou. Se você
+   continuou a conversa, atualize o compartilhamento no ChatGPT e importe de
+   novo: entra como nova versão.
+5. Quem tiver o link vê a conversa. Depois de importar, você pode apagar o
+   compartilhamento no ChatGPT; o que entrou no Zetel fica.
+
+Imagens geradas na conversa ainda não são importadas por esse caminho; no
+`CONTEXTO.md` a conversa aparece como "conversa do ChatGPT", sem o link.
+
 ## No Zetel, depois de enviar o relatório
 
 1. O centro da tela do Zetel mostra o cartão **Estudar com o ChatGPT**:

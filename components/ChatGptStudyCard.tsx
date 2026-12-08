@@ -11,6 +11,7 @@ import {
   type ChannelWatchState,
 } from '@/lib/channel-watch';
 import { drawerQuery } from '@/lib/study-drawer';
+import { ChatGptShareImport } from './ChatGptShareImport';
 import { StudyDrawerButton } from './StudyDrawerButton';
 
 type CopyTarget = 'instrucao' | 'abertura';
@@ -153,8 +154,9 @@ export function ChatGptStudyCard({
               <span className="chatgpt-step-n" aria-hidden>3</span>
               <strong>Registrar</strong>
             </div>
-            <p>
-              No fim, peça <strong>“Gere o Relatório Zetel”</strong> e envie o <code>.md</code> e as imagens
+            <ChatGptShareImport zetelId={zetelId} />
+            <p className="field-hint">
+              Ou peça <strong>“Gere o Relatório Zetel”</strong> e envie o <code>.md</code> e as imagens
               para <code>inbox/{slug}/</code> no canal. O Zetel detecta sozinho.
             </p>
           </li>

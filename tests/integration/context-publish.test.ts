@@ -134,6 +134,19 @@ describe('contexto de volta (SPEC-018 tarefa 007)', () => {
     expect(again.match(/inbox\/.*\/r\.md/g)).toHaveLength(1);
   });
 
+  it('conversa importada por link aparece sem o uuid do compartilhamento (SPEC-021)', () => {
+    const uuid = '6b171765-962c-83e8-83db-f9f066a7843e';
+    state.env!.db
+      .prepare(
+        `INSERT INTO channel_imports (id, zetel_id, file_id, channel_path, content_hash, status, superseded_by, imported_at)
+         VALUES ('share', ?, NULL, ?, 'h', 'imported', NULL, '2026-12-08T10:00:00.000Z')`,
+      )
+      .run(zetelId, `chatgpt-share:${uuid}`);
+    const out = renderContext(collectContext(state.env!.db, state.env!.vaultPath, zetelId));
+    expect(out).toContain('- 2026-12-08 · conversa do ChatGPT');
+    expect(out).not.toContain(uuid);
+  });
+
   it('Zetel inexistente = not_found', () => {
     expect(() => collectContext(state.env!.db, state.env!.vaultPath, 'nao-existe')).toThrow(ContextExportError);
   });

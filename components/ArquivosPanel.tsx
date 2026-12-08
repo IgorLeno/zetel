@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { ZetelFile } from '@/types/zetel-file';
 import { formatRelative } from '@/lib/relative-time';
 import { formatBytes } from '@/lib/format-utils';
+import { ChatGptShareImport } from './ChatGptShareImport';
 import { WebSourcesDialog } from './WebSourcesDialog';
 
 const MAX_LINKS = 5;
@@ -363,6 +364,14 @@ export function ArquivosPanel({ zetelId, onboarding = false }: { zetelId: string
           onChange={onPickFiles}
         />
       </div>
+
+      <ChatGptShareImport
+        zetelId={zetelId}
+        onImported={() => {
+          void load();
+          router.refresh();
+        }}
+      />
 
       {webSearchOpen && (
         <WebSourcesDialog zetelId={zetelId} onClose={closeWebSearch} onImported={onWebImported} />

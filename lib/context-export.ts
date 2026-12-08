@@ -107,7 +107,9 @@ export function collectContext(db: Database.Database, vaultPath: string, zetelId
   const zetelDir = join(vaultPath, 'zetels', zetel.slug);
   const reports = db
     .prepare(
-      `SELECT channel_path AS path, substr(imported_at, 1, 10) AS date FROM channel_imports
+      // O uuid de um compartilhamento é o próprio link público da conversa: não sai para o canal.
+      `SELECT CASE WHEN channel_path LIKE 'chatgpt-share:%' THEN 'conversa do ChatGPT' ELSE channel_path END AS path,
+              substr(imported_at, 1, 10) AS date FROM channel_imports
        WHERE zetel_id = ? AND status <> 'superseded' ORDER BY channel_path`,
     )
     .all(zetelId) as { date: string; path: string }[];

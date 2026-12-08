@@ -1,14 +1,18 @@
 ---
 id: "005"
 title: "UI de importacao e validacao humana"
-status: DRAFT
+status: DONE
 blocked_by: ["004"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: NOT_REQUIRED
 handoff: null
+execution_profile: STANDARD
+profile_justification: "UI sobre rota existente, docs, E2E nao-live e ajuste deterministico em lib/context-export.ts (listar conversa por titulo/data, autorizado pelo Igor em 2026-12-08); sem banco, seguranca ou state machine."
+validation: PASS
+validated_at: "2026-12-08T05:39:57.740Z"
 ---
 
 ## Objetivo

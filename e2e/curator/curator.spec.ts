@@ -167,3 +167,46 @@ test('relatório do canal → curadoria → vault → CONTEXTO.md no canal', asy
   expect(git(REMOTE, 'show', '--name-only', '--format=', 'main').trim()).toBe(`contexto/${zetel.slug}/CONTEXTO.md`);
   expect(existsSync(join(CHANNEL, 'contexto', zetel.slug, 'CONTEXTO.md'))).toBe(true);
 });
+
+/**
+ * Importar por link de compartilhamento (SPEC-021 tarefa 005): só a UI. A rota
+ * é interceptada no navegador; o servidor nunca acessa chatgpt.com no teste.
+ */
+test('cartão: link de compartilhamento → importar → resultado e Curadoria', async ({ page, request }) => {
+  expect((await request.post('/api/vault', { data: { path: VAULT } })).ok()).toBe(true);
+  const created = await request.post('/api/zetels', { data: { displayName: 'Radiação' } });
+  expect(created.ok()).toBe(true);
+  const { zetel } = (await created.json()) as { zetel: { id: string; slug: string } };
+  const link = 'https://chatgpt.com/share/6b171765-962c-83e8-83db-f9f066a7843e';
+
+  const sent: unknown[] = [];
+  let reply: { status: number; body: unknown } = {
+    status: 200,
+    body: { status: 'imported', counts: { messages: 7, omitted: 9, images: 1, chars: 300, truncated: 0, attempts: 1 } },
+  };
+  await page.route(`**/api/zetels/${zetel.id}/conversations/import`, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body) });
+  });
+
+  await page.goto(`/zetel/${zetel.slug}`);
+  const card = page.getByTestId('chatgpt-study-card');
+  await expect(card.getByRole('heading', { name: 'Estudar com o ChatGPT' })).toBeVisible({ timeout: 60_000 });
+  const form = card.getByTestId('chatgpt-share-import');
+  await form.getByLabel('Link de compartilhamento do ChatGPT').fill(link);
+  await form.getByRole('button', { name: 'Importar conversa' }).click();
+
+  const result = form.getByTestId('chatgpt-share-result');
+  await expect(result).toContainText('Conversa resumida e importada como relatório.');
+  await expect(result.getByRole('link', { name: 'Revisar na Curadoria' })).toBeVisible();
+  expect(sent).toEqual([{ link }]);
+
+  reply = {
+    status: 400,
+    body: { reason: 'private_link', error: 'Esse é o link privado da conversa. No ChatGPT, use Compartilhar e cole o link gerado.' },
+  };
+  await form.getByLabel('Link de compartilhamento do ChatGPT').fill('https://chatgpt.com/c/6b171765-962c-83e8-83db-f9f066a7843e');
+  await form.getByRole('button', { name: 'Importar conversa' }).click();
+  await expect(form.getByRole('alert')).toContainText('use Compartilhar');
+  await expect(result).toHaveCount(0);
+});
