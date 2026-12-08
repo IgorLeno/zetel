@@ -13,7 +13,10 @@ import { logger } from './logger';
 import { requestJson } from './openrouter';
 import { parseReport, type ReportParseResult } from './report-format';
 
-const DISTILL_MAX_TOKENS = 8_000;
+// Teto amplo + raciocínio baixo: com 8k, um modelo de raciocínio gastou tudo pensando
+// e devolveu resposta vazia (diagnóstico real em 2026-12-08). Resumir não pede raciocínio longo.
+const DISTILL_MAX_TOKENS = 24_000;
+const DISTILL_REASONING = { effort: 'low' } as const;
 const DISTILL_TIMEOUT_MS = 180_000;
 const MAX_ATTEMPTS = 2;
 
@@ -92,6 +95,7 @@ export async function distillConversation(input: DistillInput): Promise<DistillR
         maxTokens: DISTILL_MAX_TOKENS,
         timeoutMs: DISTILL_TIMEOUT_MS,
         jsonMode: false,
+        reasoning: DISTILL_REASONING,
       }));
     } catch {
       // A mensagem do erro pode trazer corpo da OpenRouter; só o motivo sai.

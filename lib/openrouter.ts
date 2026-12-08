@@ -247,6 +247,12 @@ export interface RequestJsonParams {
    * Callers que não suportam JSON mode devem passar `false`.
    */
   jsonMode?: boolean;
+  /**
+   * Controle de raciocínio do OpenRouter (`reasoning`). Em modelos de
+   * raciocínio, `maxTokens` cobre raciocínio + resposta: sem teto, o
+   * raciocínio pode consumir tudo e a resposta vem vazia (`finish_reason: length`).
+   */
+  reasoning?: { effort?: 'minimal' | 'low' | 'medium' | 'high'; max_tokens?: number };
 }
 
 export interface RequestJsonResult {
@@ -278,6 +284,9 @@ export async function requestJson(params: RequestJsonParams): Promise<RequestJso
   };
   if (jsonMode) {
     body.response_format = { type: 'json_object' };
+  }
+  if (params.reasoning) {
+    body.reasoning = params.reasoning;
   }
 
   const controller = new AbortController();
@@ -314,8 +323,13 @@ export async function requestJson(params: RequestJsonParams): Promise<RequestJso
   }
 
   let data: {
-    choices?: { message?: { content?: string } }[];
-    usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+    choices?: { message?: { content?: string }; finish_reason?: string }[];
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      total_tokens?: number;
+      completion_tokens_details?: { reasoning_tokens?: number };
+    };
   };
   try {
     data = (await res.json()) as typeof data;
@@ -324,6 +338,13 @@ export async function requestJson(params: RequestJsonParams): Promise<RequestJso
   }
   const content = data?.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || content.trim().length === 0) {
+    // Só códigos e contagens: distingue "raciocínio consumiu o teto" de outras causas.
+    logger.warn('openrouter requestJson empty content', {
+      model,
+      finish: String(data?.choices?.[0]?.finish_reason ?? 'unknown'),
+      completionTokens: data?.usage?.completion_tokens ?? -1,
+      reasoningTokens: data?.usage?.completion_tokens_details?.reasoning_tokens ?? -1,
+    });
     throw new Error('OpenRouter: resposta sem conteúdo de texto.');
   }
 

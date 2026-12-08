@@ -66,7 +66,8 @@ describe('distillConversation', () => {
     expect(result.markdown).toBe(`${report().trim()}\n`);
     expect(mockedRequest).toHaveBeenCalledTimes(1);
     const params = mockedRequest.mock.calls[0][0];
-    expect(params).toMatchObject({ apiKey: 'test-key', model: 'cur/model', jsonMode: false });
+    expect(params).toMatchObject({ apiKey: 'test-key', model: 'cur/model', jsonMode: false, reasoning: { effort: 'low' } });
+    expect(params.maxTokens).toBeGreaterThanOrEqual(20_000);
     expect(params.system).toContain('zetel: termodinamica');
     expect(params.system).toContain('2026-12-07');
     expect(params.user).toContain('<fonte>');
