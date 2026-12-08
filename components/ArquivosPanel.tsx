@@ -365,13 +365,16 @@ export function ArquivosPanel({ zetelId, onboarding = false }: { zetelId: string
         />
       </div>
 
-      <ChatGptShareImport
-        zetelId={zetelId}
-        onImported={() => {
-          void load();
-          router.refresh();
-        }}
-      />
+      {/* No onboarding o cartão "Estudar com o ChatGPT" já mostra o campo logo acima. */}
+      {!onboarding && (
+        <ChatGptShareImport
+          zetelId={zetelId}
+          onImported={() => {
+            void load();
+            router.refresh();
+          }}
+        />
+      )}
 
       {webSearchOpen && (
         <WebSourcesDialog zetelId={zetelId} onClose={closeWebSearch} onImported={onWebImported} />
