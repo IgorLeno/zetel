@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 10,
+  "revision": 16,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -24,8 +24,13 @@
     {
       "id": "002",
       "title": "Texto do material no servidor",
-      "status": "DRAFT",
-      "blocked_by": []
+      "status": "DONE",
+      "blocked_by": [],
+      "execution_profile": "FULL",
+      "profile_justification": "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault.",
+      "reviews_requested": 2,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "003",
@@ -120,24 +125,25 @@
     }
   ],
   "session": {
-    "id": "task-001-20261229",
+    "id": "task-002-20261229",
     "agent": "claude-code",
-    "task_id": "001",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-29T20:23:37.470Z",
-    "execution_profile": "STANDARD",
-    "profile_justification": "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca.",
-    "reviews_requested": 1,
-    "validating_at": "2026-12-29T20:25:36.910Z",
+    "task_id": "002",
+    "status": "DONE",
+    "started_at": "2026-12-29T20:27:30.284Z",
+    "execution_profile": "FULL",
+    "profile_justification": "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault.",
+    "reviews_requested": 2,
+    "validating_at": "2026-12-29T20:33:05.879Z",
     "validation_result": "PASS",
-    "fixed_point": "fb6d31cf71e716b4f770c765c740ef6bcc0341606aff7efc5200ab609a98cf73",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/001-aggregate.json",
-    "aggregated_at": "2026-12-29T20:27:27.436Z",
+    "fixed_point": "eb00ffd781616b1d0a97b8527a13400bf262afac274d4ab49bb2148132eb11d8",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/002-aggregate.json",
+    "aggregated_at": "2026-12-29T20:47:56.925Z",
     "review_result": {
-      "engineering-quality": "PASS"
+      "engineering-quality": "PASS",
+      "spec-compliance": "PASS"
     },
-    "reviewing_at": "2026-12-29T20:25:57.702Z",
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/001-validation.json",
+    "reviewing_at": "2026-12-29T20:43:44.436Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/002-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -146,7 +152,33 @@
           "exec",
           "vitest",
           "run",
-          "tests/unit/reader"
+          "tests/integration/reader",
+          "tests/unit/reader",
+          "tests/unit/focus",
+          "tests/unit/channel-inbox.test.ts",
+          "tests/integration/ingestao",
+          "tests/unit/ingestao"
+        ]
+      },
+      {
+        "category": "build",
+        "argv": [
+          "pnpm",
+          "build"
+        ]
+      },
+      {
+        "category": "test-ci",
+        "argv": [
+          "pnpm",
+          "test:ci"
+        ]
+      },
+      {
+        "category": "coverage",
+        "argv": [
+          "pnpm",
+          "test:coverage"
         ]
       },
       {
@@ -165,12 +197,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-29T20:27:28.217Z",
+    "done_at": "2026-12-29T20:47:57.734Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-29T20:27:28.807Z",
-    "delivery_commit": "071707a4a2da906694ec4ea1a00a6ef88ef927c2",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/001-reading-rules-071707a.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

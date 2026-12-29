@@ -44,7 +44,7 @@ import {
   getStudyGuideInfo,
 } from './study-guide-service';
 
-const DEFAULT_MAX_WORDS = 1000;
+export const DEFAULT_MAX_WORDS = 1000;
 const IMG_BLOCKED = '__blocked__';
 const IMG_NOTFOUND = '__notfound__';
 const LEITURA_TECNICA_FILENAME = 'leitura-tecnica.html';
@@ -337,11 +337,15 @@ function codeLanguage(node: Element): string | null {
   return null;
 }
 
-/** Converte nós MDAST de uma página em HTML sanitizado (KaTeX + highlight.js). */
-async function pageNodesToHtml(
+/**
+ * Converte nós MDAST de uma página em HTML sanitizado (KaTeX + highlight.js).
+ * `imageBase` prefixa as imagens locais; o padrão é relativo a `artefatos/`.
+ */
+export async function pageNodesToHtml(
   nodes: SegmentedPage['nodes'],
   imageMap: Record<string, string>,
   isCover: boolean,
+  imageBase = '../images/',
 ): Promise<string> {
   const subRoot: MdastRoot = { type: 'root', children: nodes };
 
@@ -362,7 +366,7 @@ async function pageNodesToHtml(
     if (node.tagName !== 'img' || !parent || typeof index !== 'number') return;
 
     const src = String(node.properties?.src ?? '');
-    const mapped = src in imageMap ? imageMap[src] : IMG_NOTFOUND;
+    const mapped = Object.hasOwn(imageMap, src) ? imageMap[src] : IMG_NOTFOUND;
 
     const placeholder = (text: string): Element => ({
       type: 'element',
@@ -380,7 +384,7 @@ async function pageNodesToHtml(
       return;
     }
     if (mapped.startsWith('images/')) {
-      node.properties = { ...node.properties, src: `../${mapped}` };
+      node.properties = { ...node.properties, src: `${imageBase}${mapped.slice('images/'.length)}` };
     }
   });
 

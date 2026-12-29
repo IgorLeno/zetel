@@ -1,14 +1,18 @@
 ---
 id: "002"
 title: "Texto do material no servidor"
-status: DRAFT
+status: DONE
 blocked_by: []
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: FULL
+profile_justification: "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault."
+validation: PASS
+validated_at: "2026-12-29T20:43:44.436Z"
 ---
 
 ## Objetivo

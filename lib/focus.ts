@@ -181,10 +181,30 @@ export function resolvePdfPageFocus(
 }
 
 /**
- * Caminho do PDF original registrado no Zetel. O caminho é montado só a partir
- * do `filename` gravado no banco e precisa continuar dentro de `arquivos/`
- * (defesa contra traversal mesmo com linha adulterada). `null` = não servir.
+ * Caminho real de uma fonte registrada. É montado só a partir do `filename`
+ * gravado no banco e precisa continuar dentro de `arquivos/` (defesa contra
+ * traversal mesmo com linha adulterada). `null` = não servir.
  */
+export function resolveArquivo(
+  vaultPath: string,
+  slug: string,
+  filename: string,
+): { path: string; sizeBytes: number } | null {
+  const dir = resolve(zetelArquivosDir(vaultPath, slug));
+  const path = resolve(dir, filename);
+  if (!path.startsWith(dir + sep)) return null;
+  try {
+    // realpath: um symlink dentro de arquivos/ não pode apontar para fora dele.
+    const realPath = realpathSync(path);
+    if (!realPath.startsWith(realpathSync(dir) + sep)) return null;
+    const st = statSync(realPath);
+    return st.isFile() ? { path: realPath, sizeBytes: st.size } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** PDF original registrado no Zetel; `null` = não servir. */
 export function resolvePdfFile(
   db: Database.Database,
   vaultPath: string,
@@ -198,23 +218,8 @@ export function resolvePdfFile(
   const file = findOwnedPdfRow(db, zetelId, fileId);
   if (!file) return null;
 
-  const dir = resolve(zetelArquivosDir(vaultPath, slugRow.slug));
-  const path = resolve(dir, file.filename);
-  if (!path.startsWith(dir + sep)) return null;
-
-  let size: number;
-  let realPath: string;
-  try {
-    // realpath: um symlink dentro de arquivos/ não pode apontar para fora dele.
-    realPath = realpathSync(path);
-    if (!realPath.startsWith(realpathSync(dir) + sep)) return null;
-    const st = statSync(realPath);
-    if (!st.isFile()) return null;
-    size = st.size;
-  } catch {
-    return null;
-  }
-  return { fileId: file.id, filename: file.filename, path: realPath, sizeBytes: size };
+  const resolved = resolveArquivo(vaultPath, slugRow.slug, file.filename);
+  return resolved && { fileId: file.id, filename: file.filename, ...resolved };
 }
 
 export interface FocusCommand {

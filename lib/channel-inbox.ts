@@ -131,7 +131,7 @@ function zetelInboxDir(channelDir: string, slug: string): string | null {
  * FIFO; tipo, hard link e tamanho são conferidos no descritor já aberto, então
  * trocar o arquivo depois da listagem não muda o que é lido.
  */
-function readBounded(path: string, maxBytes: number): Buffer {
+export function readBounded(path: string, maxBytes: number): Buffer {
   let fd: number;
   try {
     fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
