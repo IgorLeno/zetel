@@ -589,6 +589,15 @@ export function segmentFile(
   return pages;
 }
 
+/** Nome legível de uma URL de imagem (`minha%20foto.png` → `minha foto.png`); `%` solto fica como está. */
+export function decodeImageUrl(url: string): string {
+  try {
+    return decodeURIComponent(url);
+  } catch {
+    return url;
+  }
+}
+
 /** Resolve e copia (ou bloqueia) as imagens de um arquivo, alimentando o mapa. */
 function processImages(
   tree: Root,
@@ -608,7 +617,9 @@ function processImages(
       return;
     }
 
-    const sourcePath = resolve(dirname(mdPath), url);
+    // O nome literal tem prioridade; editores costumam gravar espaço e acento como %XX.
+    const sourcePath =
+      [url, decodeImageUrl(url)].map((u) => resolve(dirname(mdPath), u)).find((p) => existsSync(p)) ?? '';
     if (!existsSync(sourcePath) || !statSync(sourcePath).isFile()) {
       imageMap[url] = IMG_NOTFOUND;
       return;

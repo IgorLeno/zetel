@@ -28,6 +28,7 @@ import { logger } from './logger';
 import { getSetting } from './settings';
 import {
   assertZetelAtivo,
+  decodeImageUrl,
   listPages,
   makeAnchorFactory,
   parseMarkdownForSegmentation,
@@ -361,12 +362,13 @@ export async function pageNodesToHtml(
     .use(rehypeHighlight, { languages: HLJS_LANGUAGES, detect: false })
     .run(subRoot)) as HastRoot;
 
-  // Imagens: reescrita de src ou placeholder (DT2).
+  // Imagens: reescrita de src ou placeholder (DT2). O remark-rehype codifica a URL
+  // (espaço, acento), e o mapa guarda a original: comparar as duas decodificadas.
+  const imagesByName = new Map(Object.entries(imageMap).map(([url, target]) => [decodeImageUrl(url), target]));
   visit(hast, 'element', (node: Element, index, parent) => {
     if (node.tagName !== 'img' || !parent || typeof index !== 'number') return;
 
-    const src = String(node.properties?.src ?? '');
-    const mapped = Object.hasOwn(imageMap, src) ? imageMap[src] : IMG_NOTFOUND;
+    const mapped = imagesByName.get(decodeImageUrl(String(node.properties?.src ?? ''))) ?? IMG_NOTFOUND;
 
     const placeholder = (text: string): Element => ({
       type: 'element',
@@ -384,7 +386,7 @@ export async function pageNodesToHtml(
       return;
     }
     if (mapped.startsWith('images/')) {
-      node.properties = { ...node.properties, src: `${imageBase}${mapped.slice('images/'.length)}` };
+      node.properties = { ...node.properties, src: `${imageBase}${encodeURIComponent(mapped.slice('images/'.length))}` };
     }
   });
 

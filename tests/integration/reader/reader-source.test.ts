@@ -222,6 +222,25 @@ describe('loadReaderSource', () => {
     const { outputPath } = await renderZetel(env.db, env.vaultPath, zetelId);
     const doc = readFileSync(outputPath, 'utf8');
     expect(doc).toContain('src="../images/fig.png"');
-    expect(doc).toContain('src="../images/a#b.png"');
+    expect(doc).toContain('src="../images/a%23b.png"');
+  });
+
+  it.each([
+    ['espaço', 'minha foto.png', '<minha foto.png>'],
+    ['espaço já codificado', 'minha foto.png', 'minha%20foto.png'],
+    ['acento', 'gráfico.png', 'gráfico.png'],
+    ['acento já codificado', 'gráfico.png', 'gr%C3%A1fico.png'],
+    ['porcentagem literal', '100% ok.png', '<100% ok.png>'],
+    ['nome comum', 'foto.png', 'foto.png'],
+  ])('imagem local com %s aparece no leitor e no Documento Técnico', async (_caso, name, url) => {
+    const { zetelId, slug, fileId } = seedZetelWithFile(env.db, env.vaultPath, { content: `# Um\n\n![x](${url})\n` });
+    writeFileSync(arquivo(slug, name), PNG);
+    processZetel(env.db, env.vaultPath, zetelId);
+
+    const encoded = encodeURIComponent(name);
+    const html = (await units(zetelId, fileId))[0]!.html;
+    expect(html).toContain(`src="/api/zetels/${zetelId}/reader/${fileId}/images/${encoded}"`);
+    const { outputPath } = await renderZetel(env.db, env.vaultPath, zetelId);
+    expect(readFileSync(outputPath, 'utf8')).toContain(`src="../images/${encoded}"`);
   });
 });

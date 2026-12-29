@@ -120,13 +120,6 @@ async function markdownUnits(
   if (!matches) return null;
 
   const imageMap = JSON.parse(getSetting(`image_map_${zetelId}`) ?? '{}') as Record<string, string>;
-  // O nome vira segmento de URL da rota: `#`, `?` e `%` precisam de escape.
-  const encodedMap = Object.fromEntries(
-    Object.entries(imageMap).map(([url, target]) => [
-      url,
-      target.startsWith('images/') ? `images/${encodeURIComponent(target.slice('images/'.length))}` : target,
-    ]),
-  );
   const imageBase = `/api/zetels/${zetelId}/reader/${fileId}/images/`;
 
   const units: ReaderUnit[] = [];
@@ -138,7 +131,7 @@ async function markdownUnits(
       pageIndex: start + i,
       pageNumber: null,
       // isCover: o leitor não usa os cartões de H2 do Documento Técnico.
-      html: await pageNodesToHtml(page.nodes, encodedMap, true, imageBase),
+      html: await pageNodesToHtml(page.nodes, imageMap, true, imageBase),
     });
   }
   return units;
