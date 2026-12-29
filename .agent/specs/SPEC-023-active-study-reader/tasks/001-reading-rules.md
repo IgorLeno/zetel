@@ -1,14 +1,14 @@
 ---
 id: "001"
 title: "Regras de leitura"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: []
 writer: null
 reviewer: null
-commit: null
+commit: 071707a
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/001-reading-rules-071707a.md
 execution_profile: STANDARD
 profile_justification: "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca."
 validation: PASS

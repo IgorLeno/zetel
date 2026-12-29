@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 9,
+  "revision": 10,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -13,7 +13,7 @@
     {
       "id": "001",
       "title": "Regras de leitura",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [],
       "execution_profile": "STANDARD",
       "profile_justification": "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca.",
@@ -123,7 +123,7 @@
     "id": "task-001-20261229",
     "agent": "claude-code",
     "task_id": "001",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-29T20:23:37.470Z",
     "execution_profile": "STANDARD",
     "profile_justification": "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca.",
@@ -167,7 +167,10 @@
     ],
     "done_at": "2026-12-29T20:27:28.217Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-29T20:27:28.807Z",
+    "delivery_commit": "071707a4a2da906694ec4ea1a00a6ef88ef927c2",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/001-reading-rules-071707a.md"
   },
   "approval": {
     "spec": true,
