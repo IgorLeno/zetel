@@ -2,7 +2,7 @@
 .study-reader {
   --reader-band: color-mix(in srgb, var(--partner-mel) 24%, transparent);
   --reader-line: color-mix(in srgb, var(--partner-mel) 26%, transparent);
-  --reader-edge: color-mix(in oklab, var(--partner-mel) 82%, #7a4a00);
+  --reader-edge: color-mix(in oklab, var(--partner-mel) 82%, var(--text));
   position: relative;
   display: flex;
   flex-direction: column;

@@ -250,6 +250,35 @@ test.describe('leitor de Markdown', () => {
     await page.getByLabel('Linhas destacadas').focus();
     await page.keyboard.press('PageDown');
     await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    // Com janela aberta, os atalhos são dela.
+    await page.getByRole('region', { name: 'Texto' }).focus();
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="janela" role="dialog" aria-modal="true"></div>');
+    });
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    await page.evaluate(() => document.getElementById('janela')!.remove());
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await page.keyboard.press('PageUp');
+    // Tecla segurada: liga uma vez, não alterna.
+    await page.keyboard.down('Space');
+    await page.keyboard.down('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    await page.keyboard.up('Space');
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+    // Link vazio não derruba o clique.
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.evaluate(() => {
+      const link = document.createElement('a');
+      link.href = '#';
+      document.querySelector('.reader-text')!.append(link);
+      link.click();
+      link.remove();
+    });
+    expect(errors).toEqual([]);
     await page.getByLabel('Linhas destacadas').selectOption('5');
     await page.getByRole('button', { name: 'Aumentar ritmo' }).click();
     await expect(page.getByText('210 ppm')).toBeVisible();

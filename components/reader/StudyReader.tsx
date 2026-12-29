@@ -203,8 +203,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     let y = e.clientY;
     if (link) {
       e.preventDefault(); // nunca navega o app: caminho relativo não é página do Zetel
-      if (!href.startsWith('#')) return;
-      const id = href.slice(1);
+      const id = href.startsWith('#') && href.slice(1);
+      if (!id) return;
       // Os ids vêm da fonte, sem prefixo: procurar só dentro do texto.
       const target = page.querySelector(`#${CSS.escape(safeDecode(id))}`);
       if (!target) return;
@@ -214,7 +214,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     goToHeight(y - page.getBoundingClientRect().top);
   }
 
-  const togglePlay = () => setPlaying((now) => !now);
+  const togglePlay = () => (playing ? pause() : setPlaying(true));
 
   // Sem lista de dependências: o atalho sempre enxerga a posição e as preferências do último render.
   useEffect(() => {
@@ -242,6 +242,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       // Botão com foco (só por teclado): Espaço aciona o botão, não a leitura.
       if (e.key === ' ' && target?.closest('button')) return;
       e.preventDefault();
+      if (e.repeat && ' hf'.includes(e.key.toLowerCase())) return; // tecla segurada não liga e desliga
       run();
     };
     window.addEventListener('keydown', onKey);
