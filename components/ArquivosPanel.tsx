@@ -467,6 +467,16 @@ export function ArquivosPanel({ zetelId, onboarding = false }: { zetelId: string
                   )}
                 </span>
               </div>
+              {/\.(pdf|md)$/i.test(f.filename) && confirmingRemove !== f.id && (
+                <button
+                  className="btn"
+                  type="button"
+                  aria-label={`Ler ${f.filename}`}
+                  onClick={() => router.push(`?view=leitor&file=${encodeURIComponent(f.id)}`)}
+                >
+                  Ler
+                </button>
+              )}
               {f.filename.toLowerCase().endsWith('.pdf') && confirmingRemove !== f.id && (
                 <button
                   className="btn"

@@ -1,4 +1,5 @@
 import { readBargeInPref } from '@/lib/barge-in';
+import type { ScrollMode } from '@/lib/reader-core';
 
 /**
  * Preferências de UI em cookie (SPEC-008). `localStorage` é isolado por origem
@@ -9,8 +10,8 @@ import { readBargeInPref } from '@/lib/barge-in';
 
 export type UiPref<T> = {
   cookie: string;
-  /** Chave antiga no `localStorage`, migrada uma vez e removida. */
-  legacyKey: string;
+  /** Chave antiga no `localStorage`, migrada uma vez e removida; ausente em preferência nova. */
+  legacyKey?: string;
   parse(raw: string | null): T;
   /** `null` = nada a gravar (sem preferência). */
   serialize(value: T): string | null;
@@ -43,14 +44,19 @@ export function serializeCookie(name: string, value: string): string {
   return `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${ONE_YEAR_S}; SameSite=Lax`;
 }
 
-export function parseVoicePrefs(raw: string | null): VoicePrefs {
-  let p: Record<string, unknown> = {};
+/** Objeto gravado no cookie; vazio se ausente ou corrompido (o chamador aplica os padrões). */
+function parseObject(raw: string | null): Record<string, unknown> {
   try {
     const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    if (typeof parsed === 'object' && parsed !== null) p = parsed as Record<string, unknown>;
+    if (typeof parsed === 'object' && parsed !== null) return parsed as Record<string, unknown>;
   } catch {
     /* corrompido: padrões */
   }
+  return {};
+}
+
+export function parseVoicePrefs(raw: string | null): VoicePrefs {
+  const p = parseObject(raw);
   return { micAtivo: p.micAtivo === true, autoPlay: p.autoPlay === true, bargeIn: readBargeInPref(raw) };
 }
 
@@ -70,6 +76,48 @@ export const MATERIAL_OPEN: UiPref<boolean | null> = {
   legacyKey: 'zetel_material_open',
   parse: parseMaterialOpen,
   serialize: (v) => (v === null ? null : String(v)),
+};
+
+/** Leitor (SPEC-023). */
+export interface ReaderPrefs {
+  /** Palavras por minuto. */
+  wpm: number;
+  /** Linhas destacadas. */
+  band: 1 | 3 | 5 | 7 | 9 | 11;
+  scroll: ScrollMode;
+  /** Linhas entre rolagens, no modo `every`. */
+  every: 1 | 3 | 5 | 10;
+  zoom: number;
+  /** Frequência das interrupções. */
+  density: 'menos' | 'normal' | 'mais';
+  /** Fração do lado direito ocupada pelo visual. */
+  split: number;
+  chatOpen: boolean;
+}
+
+export function parseReaderPrefs(raw: string | null): ReaderPrefs {
+  const p = parseObject(raw);
+  const number = (value: unknown, min: number, max: number, fallback: number) =>
+    typeof value === 'number' ? Math.min(max, Math.max(min, value)) : fallback;
+  const option = <T>(value: unknown, options: readonly T[], fallback: T) =>
+    options.includes(value as T) ? (value as T) : fallback;
+  return {
+    wpm: number(p.wpm, 100, 350, 200),
+    band: option(p.band, [1, 3, 5, 7, 9, 11] as const, 3),
+    scroll: option(p.scroll, ['zone', 'every', 'manual'] as const, 'zone'),
+    every: option(p.every, [1, 3, 5, 10] as const, 3),
+    // Passos de 0,1 somados acumulam erro de ponto flutuante.
+    zoom: Math.round(number(p.zoom, 0.7, 2, 1) * 10) / 10,
+    density: option(p.density, ['menos', 'normal', 'mais'] as const, 'normal'),
+    split: number(p.split, 0.2, 0.8, 0.6),
+    chatOpen: p.chatOpen !== false,
+  };
+}
+
+export const READER_PREFS: UiPref<ReaderPrefs> = {
+  cookie: 'zetel-reader-prefs',
+  parse: parseReaderPrefs,
+  serialize: (v) => JSON.stringify(v),
 };
 
 function browserDeps(): UiPrefDeps {
@@ -108,8 +156,8 @@ export function readUiPref<T>(pref: UiPref<T>, deps: UiPrefDeps = browserDeps())
 
   try {
     const local = deps.local();
-    const legacy = local?.getItem(pref.legacyKey) ?? null;
-    if (local && legacy !== null) {
+    const legacy = pref.legacyKey ? local?.getItem(pref.legacyKey) ?? null : null;
+    if (local && pref.legacyKey && legacy !== null) {
       let safe = raw !== null;
       if (!safe) {
         const migrated = pref.serialize(pref.parse(legacy));

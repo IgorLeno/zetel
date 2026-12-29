@@ -1,14 +1,18 @@
 ---
 id: "003"
 title: "Ler Markdown na tela"
-status: DRAFT
+status: DONE
 blocked_by: ["001", "002"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: STANDARD
+profile_justification: "Tela nova sobre rota ja revisada, com E2E offline; sem banco nem rota nova."
+validation: PASS
+validated_at: "2026-12-29T21:33:13.946Z"
 ---
 
 ## Objetivo

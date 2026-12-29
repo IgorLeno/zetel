@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MATERIAL_OPEN,
+  READER_PREFS,
   VOICE_PREFS,
   parseMaterialOpen,
   parseVoicePrefs,
@@ -71,6 +72,37 @@ describe('parsers', () => {
     expect(parseMaterialOpen('false')).toBe(false);
     expect(parseMaterialOpen('1')).toBeNull();
     expect(parseMaterialOpen(null)).toBeNull();
+  });
+});
+
+describe('leitor (SPEC-023)', () => {
+  const defaults = {
+    wpm: 200, band: 3, scroll: 'zone', every: 3, zoom: 1, density: 'normal', split: 0.6, chatOpen: true,
+  };
+  const read = (value: string) => readUiPref(READER_PREFS, setup({ cookies: { 'zetel-reader-prefs': value } }).deps);
+
+  it('cookie ausente ou corrompido dá os padrões', () => {
+    expect(readUiPref(READER_PREFS, setup().deps)).toEqual(defaults);
+    expect(readUiPref(READER_PREFS, setup({ noLocal: true }).deps)).toEqual(defaults);
+    for (const raw of ['não é json', 'null', '[]', '{"wpm":"240","zoom":null}']) expect(read(raw)).toEqual(defaults);
+  });
+
+  it('número fora da faixa vai ao limite; opção inexistente volta ao padrão', () => {
+    expect(read('{"wpm":999,"band":4}')).toEqual({ ...defaults, wpm: 350, band: 3 });
+    expect(read('{"wpm":1,"zoom":0.1,"split":9}')).toEqual({ ...defaults, wpm: 100, zoom: 0.7, split: 0.8 });
+    expect(read('{"every":2,"scroll":"x","density":"x","chatOpen":"x"}')).toEqual(defaults);
+  });
+
+  it('valores válidos são mantidos e voltam iguais do cookie', () => {
+    expect(read('{"wpm":240}')).toEqual({ ...defaults, wpm: 240 });
+    const { deps } = setup();
+    const saved = { ...defaults, band: 7, scroll: 'every', every: 10, zoom: 1.3, density: 'mais', chatOpen: false } as const;
+    writeUiPref(READER_PREFS, { ...saved }, deps);
+    expect(readUiPref(READER_PREFS, deps)).toEqual(saved);
+  });
+
+  it('zoom somado em passos de 0,1 não acumula erro de ponto flutuante', () => {
+    expect(read(`{"zoom":${1.1 + 0.1}}`).zoom).toBe(1.2);
   });
 });
 

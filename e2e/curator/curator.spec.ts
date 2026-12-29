@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
@@ -67,12 +66,6 @@ test.beforeAll(() => {
   git(WRITER, 'commit', '-q', '-m', 'canal');
   git(WRITER, 'push', '-q', 'origin', 'main');
   git(ROOT, 'clone', '-q', REMOTE, CHANNEL);
-});
-
-// Vault, banco e repositórios do teste ficam só no diretório temporário da run.
-test.afterAll(() => {
-  // Defesa extra: só apaga a raiz que o playwright.config criou em tmpdir.
-  if (ROOT.startsWith(join(tmpdir(), 'zetel-e2e-curator-'))) rmSync(ROOT, { recursive: true, force: true });
 });
 
 test('relatório do canal → curadoria → vault → CONTEXTO.md no canal', async ({ page, context, request }) => {

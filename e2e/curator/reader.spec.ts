@@ -1,0 +1,364 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+
+/** Leitor de Markdown com faixa (SPEC-023 tarefa 003). Mesmo servidor offline do curador. */
+const VAULT = join(process.env.ZETEL_E2E_CURATOR_ROOT!, 'vault');
+
+const MATERIAL = `# Entalpia e calor
+
+A entalpia é uma grandeza de estado que soma a energia interna ao produto da pressão pelo volume. Ela aparece sempre que um processo acontece em pressão constante, situação comum em laboratórios abertos, caldeiras e trocadores. Por ser função de estado, só importam os estados inicial e final, e nunca o caminho percorrido entre eles. Isso permite somar etapas, usar tabelas prontas e comparar reações que seriam difíceis de medir diretamente. Em sistemas abertos, a entalpia também acompanha a matéria que entra e sai, e por isso aparece no balanço de turbinas, bombas, compressores e trocadores ligados em série.
+
+Em um processo isobárico, a variação $\\Delta H = \\frac{Q_p}{n}$ mede o calor trocado, e a **energia interna**, sozinha, não basta para descrever o sistema porque existe trabalho de expansão contra a vizinhança.
+
+$$
+\\Delta H = \\int_{T_1}^{T_2} c_p \\, dT
+$$
+
+### Valores comuns
+
+| Substância | c_p | Unidade |
+| --- | --- | --- |
+| Água | 4,18 | kJ/kg K |
+| Ar | 1,00 | kJ/kg K |
+| Ferro | 0,45 | kJ/kg K |
+| Cobre | 0,39 | kJ/kg K |
+
+Depois da tabela, o texto continua com um parágrafo que usa \`calor(m, dT)\` no meio da frase e segue até ocupar mais de uma linha na largura normal da coluna de leitura.
+
+\`\`\`python
+def calor(m, dT, cp=4.18):
+    # energia em kJ
+    return m * cp * dT
+\`\`\`
+
+- Primeiro item da lista, curto.
+- Segundo item da lista, bem mais comprido, para quebrar em duas linhas e provar que a faixa acompanha o recuo da lista sem se perder.
+  - Item interno com $x^2 + y^2$ na mesma linha.
+- Terceiro item.
+
+> Uma citação também precisa ser lida linha por linha, sem pular palavras.
+
+Veja a [documentação](https://example.invalid/doc), volte aos [valores](#valores-comuns) ou abra [outro arquivo](outro.md).
+
+## Segunda seção
+
+Texto curto da segunda seção.
+
+## Terceira seção
+
+Fim do material.
+`;
+
+async function createZetel(request: APIRequestContext, name: string, files: Record<string, string>) {
+  mkdirSync(VAULT, { recursive: true });
+  expect((await request.post('/api/vault', { data: { path: VAULT } })).ok()).toBe(true);
+  const created = await request.post('/api/zetels', { data: { displayName: name } });
+  expect(created.status()).toBe(201);
+  const { zetel } = (await created.json()) as { zetel: { id: string; slug: string } };
+  for (const [filename, text] of Object.entries(files)) {
+    const res = await request.post(`/api/zetels/${zetel.id}/files`, {
+      multipart: { file: { name: filename, mimeType: 'text/markdown', buffer: Buffer.from(text) } },
+    });
+    expect(res.status()).toBe(201);
+  }
+  expect((await request.post(`/api/zetels/${zetel.id}/process`)).ok()).toBe(true);
+  return zetel;
+}
+
+/** Abre pelo botão **Ler** da aba Fontes, com transições desligadas para medir posições finais. */
+async function openReader(page: Page, slug: string, filename: string) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/zetel/${slug}?painel=arquivos`);
+  await page.getByRole('button', { name: `Ler ${filename}` }).click();
+  await expect(page).toHaveURL(/view=leitor&file=/);
+}
+
+const reader = (page: Page) => page.getByTestId('study-reader');
+const line = (page: Page) => page.getByTestId('reader-line');
+const attr = async (page: Page, name: string) => (await reader(page).getAttribute(name))!;
+
+/** Palavras do texto na ordem do DOM, com a caixa na tela, contadas sem usar o código do leitor. */
+function screenWords(page: Page) {
+  return page.getByTestId('reader-text').evaluate((root) => {
+    const skip = '.katex, .katex-display, .table-wrap, .code-block, pre, img';
+    const out: { text: string; top: number; bottom: number; left: number; right: number }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      if (node.parentElement!.closest(skip)) continue;
+      for (const m of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const r = range.getClientRects()[0];
+        out.push({ text: m[0], top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+      }
+    }
+    return out;
+  });
+}
+
+/** Índice, em `screenWords`, da primeira palavra dentro da linha marcada. */
+async function wordInLine(page: Page): Promise<number> {
+  const box = (await line(page).boundingBox())!;
+  return (await screenWords(page)).findIndex((w) => {
+    const mid = (w.top + w.bottom) / 2;
+    return mid > box.y && mid < box.y + box.height;
+  });
+}
+
+test.describe('leitor de Markdown', () => {
+  let slug: string;
+  test.beforeAll(async ({ request }) => {
+    slug = (await createZetel(request, 'Leitor', { 'entalpia.md': MATERIAL })).slug;
+  });
+
+  test('Ler abre a faixa na primeira linha; teclado e clique movem a leitura', async ({ page }) => {
+    await openReader(page, slug, 'entalpia.md');
+    await expect(page.getByTestId('reader-band')).toBeVisible({ timeout: 60_000 });
+    await expect(line(page)).toHaveAttribute('data-text', 'Entalpia e calor');
+    const [first] = await screenWords(page);
+    const band = (await page.getByTestId('reader-band').boundingBox())!;
+    expect(first.text).toBe('Entalpia');
+    expect(band.y).toBeLessThanOrEqual(first.top);
+    expect(band.y + band.height).toBeGreaterThanOrEqual(first.bottom);
+
+    await expect(reader(page)).toHaveAttribute('data-line', '0');
+    await page.keyboard.press('ArrowDown');
+    await expect(reader(page)).toHaveAttribute('data-line', '1');
+    await page.keyboard.press('ArrowUp');
+    await expect(reader(page)).toHaveAttribute('data-line', '0');
+
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    await expect(reader(page)).not.toHaveAttribute('data-line', '0'); // o ritmo avança sozinho
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+
+    const target = (await screenWords(page)).find((w) => w.text === 'isobárico,')!;
+    await page.mouse.click(target.left + 5, (target.top + target.bottom) / 2);
+    await expect(line(page)).toHaveAttribute('data-text', /isobárico,/);
+  });
+
+  test('cada linha medida cobre exatamente as suas palavras na tela', async ({ page }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openReader(page, slug, 'entalpia.md');
+      await expect(line(page)).toBeVisible({ timeout: 60_000 });
+      const count = Number(await attr(page, 'data-lines'));
+      expect(count).toBeGreaterThan(15);
+
+      const seen: string[] = [];
+      const heights: number[] = [];
+      let atomics = 0;
+      for (let k = 0; k < count; k++) {
+        await expect(reader(page)).toHaveAttribute('data-line', String(k));
+        const box = (await line(page).boundingBox())!;
+        const view = (await page.getByRole('region', { name: 'Texto' }).boundingBox())!;
+        expect(box.y).toBeGreaterThan(view.y); // a rolagem acompanha a leitura
+        expect(box.y).toBeLessThan(view.y + 0.85 * view.height);
+        const inside = (await screenWords(page)).filter((w) => {
+          const mid = (w.top + w.bottom) / 2;
+          return mid > box.y && mid < box.y + box.height;
+        });
+        const text = (await line(page).getAttribute('data-text'))!;
+        if ((await line(page).getAttribute('data-atomic')) === 'true') {
+          atomics++;
+          expect(inside).toEqual([]);
+        } else {
+          heights.push(box.height);
+          expect(inside.map((w) => w.text).join('')).toBe(text.replace(/\s+/g, ''));
+          for (const w of inside) {
+            expect(w.top).toBeGreaterThanOrEqual(box.y - 1);
+            expect(w.bottom).toBeLessThanOrEqual(box.y + box.height + 1);
+          }
+          seen.push(...inside.map((w) => w.text));
+        }
+        if (k < count - 1) await page.keyboard.press('ArrowDown');
+      }
+      expect(atomics).toBe(3); // fórmula em bloco, tabela e código
+      expect(seen).toEqual((await screenWords(page)).map((w) => w.text));
+      const median = [...heights].sort((a, b) => a - b)[heights.length >> 1];
+      expect(Math.max(...heights)).toBeLessThanOrEqual(2 * median);
+    }
+  });
+
+  test('zoom e largura nova mantêm a mesma palavra', async ({ page }) => {
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    const heading = (await page.getByTestId('reader-text').locator('h1').elementHandle())!;
+    for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowDown');
+    await expect(reader(page)).toHaveAttribute('data-line', '7');
+    const word = await attr(page, 'data-word');
+    // A palavra guardada é a primeira da linha: acha o índice dela na tela, fora do leitor.
+    const index = await wordInLine(page);
+    expect(index).toBeGreaterThan(0);
+    const lines = await attr(page, 'data-lines');
+
+    const holds = async () => {
+      expect(await attr(page, 'data-word')).toBe(word);
+      const box = (await line(page).boundingBox())!;
+      const target = (await screenWords(page))[index];
+      expect(await line(page).getAttribute('data-text')).toContain(target.text);
+      expect(target.top).toBeGreaterThanOrEqual(box.y - 1);
+      expect(target.bottom).toBeLessThanOrEqual(box.y + box.height + 1);
+    };
+    for (let i = 0; i < 4; i++) await page.keyboard.press(']');
+    await expect(reader(page)).not.toHaveAttribute('data-lines', lines);
+    await holds();
+    // O texto é o mesmo elemento: reescrevê-lo a cada linha perderia seleção, foco e imagens.
+    expect(await heading.evaluate((el) => el.isConnected)).toBe(true);
+    const zoomed = await attr(page, 'data-lines');
+    await page.setViewportSize({ width: 600, height: 700 });
+    await expect(reader(page)).not.toHaveAttribute('data-lines', zoomed);
+    await holds();
+  });
+
+  test('aba oculta pausa e voltar não retoma', async ({ page }) => {
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    const setVisibility = (state: string) => page.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    await setVisibility('hidden');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+    await setVisibility('visible');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+  });
+
+  test('seções: PgDn e PgUp trocam; a última linha abre a seção seguinte', async ({ page }) => {
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Segunda seção');
+    await page.keyboard.press('Space'); // duas linhas curtas até a seção seguinte
+    await expect(line(page)).toHaveAttribute('data-text', 'Terceira seção');
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim do material.');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false'); // fim: para sozinho
+    await page.keyboard.press('PageUp');
+    await expect(line(page)).toHaveAttribute('data-text', 'Segunda seção');
+  });
+
+  test('atalhos ficam fora de campos; H esconde a barra, que volta com o mouse e o foco', async ({ page }) => {
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel('Linhas destacadas').focus();
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    await page.getByLabel('Linhas destacadas').selectOption('5');
+    await page.getByRole('button', { name: 'Aumentar ritmo' }).click();
+    await expect(page.getByText('210 ppm')).toBeVisible();
+    // Depois de um clique num botão, Espaço continua sendo ler e pausar.
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    await expect(page.getByText('210 ppm')).toBeVisible();
+    await page.keyboard.press('Space');
+
+    const play = page.getByRole('button', { name: 'Ler', exact: true });
+    await page.mouse.move(640, 500);
+    await page.keyboard.press('h');
+    await expect(play).not.toBeInViewport();
+    const top = (await reader(page).boundingBox())!;
+    await page.mouse.move(640, top.y + 3);
+    await expect(play).toBeInViewport();
+    await page.mouse.move(640, 500);
+    await expect(play).not.toBeInViewport();
+    await play.focus();
+    await expect(play).toBeInViewport();
+
+    await page.reload();
+    await expect(page.getByLabel('Linhas destacadas')).toHaveValue('5', { timeout: 60_000 });
+    await expect(page.getByText('210 ppm')).toBeVisible();
+  });
+
+  test('links: externo em aba nova sem opener, âncora dentro do texto, relativo não sai do app', async ({ page, context }) => {
+    await context.route('https://example.invalid/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>externo</title>' }));
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    const url = page.url();
+    const [popup] = await Promise.all([
+      context.waitForEvent('page'),
+      page.getByRole('link', { name: 'documentação' }).click(),
+    ]);
+    await popup.waitForLoadState();
+    expect(popup.url()).toBe('https://example.invalid/doc');
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
+    await popup.close();
+
+    await page.getByRole('link', { name: 'outro arquivo' }).click();
+    await page.getByRole('link', { name: 'valores', exact: true }).click();
+    await expect(line(page)).toHaveAttribute('data-text', 'Valores comuns');
+    expect(page.url()).toBe(url);
+    expect(context.pages()).toHaveLength(1);
+  });
+});
+
+test('fórmula hostil dentro de link não cobre os controles', async ({ page, request }) => {
+  const zetel = await createZetel(request, 'Hostil', {
+    'hostil.md': '# Hostil\n\nAntes.\n\n[$\\rule[-500em]{2000em}{1000em}$](https://example.invalid)\n\n'
+      + '[$\\smash{\\rule[-500em]{2000em}{1000em}}$](https://example.invalid)\n\nDepois.\n',
+  });
+  await openReader(page, zetel.slug, 'hostil.md');
+  await expect(line(page)).toBeVisible({ timeout: 60_000 });
+  const url = page.url();
+  // A caixa existe mesmo e passa da tela inteira.
+  const rule = page.getByTestId('reader-text').locator('.katex .rule').last();
+  expect((await rule.boundingBox())!.width).toBeGreaterThan(10_000);
+  await rule.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+
+  const controls = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.reader-bar :is(a, button, select, input), .rail a, .topbar a')]
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          name: el.getAttribute('aria-label') ?? el.textContent,
+          reachable: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)),
+        };
+      }));
+  expect(controls.length).toBeGreaterThan(8);
+  expect(controls.filter((c) => !c.reachable)).toEqual([]);
+  await page.getByRole('button', { name: 'Ler', exact: true }).click();
+  await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+  expect(page.url()).toBe(url);
+});
+
+test('falhas: 500 sem JSON tem nova tentativa; processar roda uma vez e não entra em laço', async ({ page, request }) => {
+  const zetel = await createZetel(request, 'Falhas', { 'curto.md': '# Curto\n\nTexto.\n' });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const route = `**/api/zetels/${zetel.id}/reader/*`;
+
+  await page.route(route, (r) => r.fulfill({ status: 500, body: '' }));
+  await openReader(page, zetel.slug, 'curto.md');
+  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível abrir este material.' })).toBeVisible({ timeout: 60_000 });
+  await page.unroute(route);
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(line(page)).toHaveAttribute('data-text', 'Curto');
+
+  let loads = 0;
+  let processed = 0;
+  await page.route(route, (r) => {
+    loads++;
+    return r.fulfill({ status: 409, json: { failure: 'needs_processing', file: { filename: 'curto.md', kind: 'markdown' } } });
+  });
+  await page.route(`**/api/zetels/${zetel.id}/process`, (r) => {
+    processed++;
+    return r.fulfill({ json: { result: {} } });
+  });
+  await page.reload();
+  await expect(page.getByText('Este material precisa ser processado')).toBeVisible({ timeout: 60_000 });
+  const before = loads;
+  await page.getByRole('button', { name: 'Processar agora' }).click();
+  await expect(page.getByText('continua indisponível')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Processar agora' })).toHaveCount(0);
+  expect(processed).toBe(1);
+  expect(loads).toBe(before + 1);
+  expect(errors).toEqual([]);
+});

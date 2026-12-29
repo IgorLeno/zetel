@@ -71,7 +71,8 @@ describe('SPEC-002 visual contract', () => {
     expect(studyShell).toContain('{reader}');
     expect(studyShell).toContain('inert={!open}');
     expect(studyShell).not.toMatch(/open\s*&&\s*reader/);
-    expect(workspace).toContain("display: view === 'pdf' ? 'none' : 'contents'");
+    expect(workspace).toContain("const fullView = view === 'pdf' || view === 'leitor' ? view : null");
+    expect(workspace).toContain("display: fullView ? 'none' : 'contents'");
   });
 
   it('keeps chat test hooks and SVG icons', () => {

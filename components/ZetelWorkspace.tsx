@@ -9,6 +9,7 @@ import { ArtefatosPanel } from './ArtefatosPanel';
 import { NotasPanel } from './NotasPanel';
 import { CuradoriaPanel } from './CuradoriaPanel';
 import { PdfStudyView } from './PdfStudyView';
+import { StudyReader } from './reader/StudyReader';
 import { PartnerSheet } from './PartnerSheet';
 import { ChatGptStudyCard } from './ChatGptStudyCard';
 import { isDrawerView, type DrawerView } from '@/lib/study-drawer';
@@ -48,9 +49,10 @@ function WorkspaceView({
   const legacyDrawer = isDrawerView(rawView) ? rawView : null;
   const rawPanel = searchParams.get('painel');
   const drawer: DrawerView | null = isDrawerView(rawPanel) ? rawPanel : legacyDrawer;
-  const view: ReadingView | 'pdf' = rawView === 'pdf' ? 'pdf'
+  const view: ReadingView | 'pdf' | 'leitor' = rawView === 'pdf' || rawView === 'leitor' ? rawView
     : rawView === 'guia-estudo' ? 'guia-estudo' : 'tecnico';
-  const pdfFileId = view === 'pdf' ? searchParams.get('file') : null;
+  const fullView = view === 'pdf' || view === 'leitor' ? view : null;
+  const fileId = fullView ? searchParams.get('file') : null;
 
   const drawerHref = useCallback((next: DrawerView | null) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -108,21 +110,26 @@ function WorkspaceView({
   return (
     <div className="zetel-workspace">
       {/* LeituraPanel always mounted (M6-3: never unmount to preserve streams); drawer overlays it. */}
-      <div style={{ display: view === 'pdf' ? 'none' : 'contents' }}>
+      <div style={{ display: fullView ? 'none' : 'contents' }}>
         <LeituraPanel
           zetelId={zetelId}
           slug={slug}
           readingStale={readingStale}
           lastBuiltAt={lastBuiltAt}
           originalPdfId={originalPdfId}
-          selectedMode={view === 'pdf' ? 'tecnico' : view}
-          chatActive={view !== 'pdf'}
+          selectedMode={view === 'guia-estudo' ? 'guia-estudo' : 'tecnico'}
+          chatActive={!fullView}
         />
       </div>
-      {view === 'pdf' && (pdfFileId ? (
-        <PdfStudyView key={pdfFileId} zetelId={zetelId} fileId={pdfFileId} />
+      {view === 'pdf' && (fileId ? (
+        <PdfStudyView key={fileId} zetelId={zetelId} fileId={fileId} />
       ) : (
         <p className="feedback err">Nenhum PDF selecionado. Abra um PDF em Fontes & notas.</p>
+      ))}
+      {view === 'leitor' && (fileId ? (
+        <StudyReader key={fileId} zetelId={zetelId} fileId={fileId} />
+      ) : (
+        <p className="feedback err">Nenhum material selecionado. Abra um material em Fontes & notas.</p>
       ))}
 
       {drawerSheet}

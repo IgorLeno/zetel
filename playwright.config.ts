@@ -12,7 +12,7 @@ const isLive = process.env.ZETEL_E2E_LIVE === '1' && process.env.ZETEL_E2E_CURAT
 // E2E não-live do curador (SPEC-018 tarefa 008): servidor próprio, sem rede.
 const isCurator = process.env.ZETEL_E2E_CURATOR === '1';
 const CURATOR_PORT = 3005;
-// Sempre um diretório novo em tmpdir: o spec apaga a raiz no fim, então ela
+// Sempre um diretório novo em tmpdir: o teardown apaga a raiz no fim, então ela
 // não pode vir de fora. Workers herdam o valor já fixado pelo runner.
 const CURATOR_ROOT_PREFIX = join(tmpdir(), 'zetel-e2e-curator-');
 if (isCurator && !process.env.ZETEL_E2E_CURATOR_ROOT?.startsWith(CURATOR_ROOT_PREFIX)) {
@@ -45,9 +45,10 @@ export default defineConfig({
   // Serial: specs persistem no vault e compartilham o mesmo Zetel de teste.
   workers: 1,
 
-  // globalSetup / globalTeardown só ativos no modo live
+  // globalSetup só no modo live; globalTeardown apaga a raiz temporária de cada modo
   globalSetup:    isLive ? './e2e/live/global-setup.ts'    : undefined,
-  globalTeardown: isLive ? './e2e/live/global-teardown.ts' : undefined,
+  globalTeardown: isLive ? './e2e/live/global-teardown.ts'
+    : isCurator ? './e2e/curator/global-teardown.ts' : undefined,
 
   projects: isCurator ? [
     {

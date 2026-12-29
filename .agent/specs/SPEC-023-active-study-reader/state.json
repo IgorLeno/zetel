@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 17,
+  "revision": 23,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -35,11 +35,16 @@
     {
       "id": "003",
       "title": "Ler Markdown na tela",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "001",
         "002"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Tela nova sobre rota ja revisada, com E2E offline; sem banco nem rota nova.",
+      "reviews_requested": 1,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "004",
@@ -125,25 +130,24 @@
     }
   ],
   "session": {
-    "id": "task-002-20261229",
+    "id": "task-003-20261229",
     "agent": "claude-code",
-    "task_id": "002",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-29T20:27:30.284Z",
-    "execution_profile": "FULL",
-    "profile_justification": "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault.",
-    "reviews_requested": 2,
-    "validating_at": "2026-12-29T20:33:05.879Z",
+    "task_id": "003",
+    "status": "DONE",
+    "started_at": "2026-12-29T20:51:16.295Z",
+    "execution_profile": "STANDARD",
+    "profile_justification": "Tela nova sobre rota ja revisada, com E2E offline; sem banco nem rota nova.",
+    "reviews_requested": 1,
+    "validating_at": "2026-12-29T21:26:47.745Z",
     "validation_result": "PASS",
-    "fixed_point": "eb00ffd781616b1d0a97b8527a13400bf262afac274d4ab49bb2148132eb11d8",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/002-aggregate.json",
-    "aggregated_at": "2026-12-29T20:47:56.925Z",
+    "fixed_point": "e0af58ab3d96c709cbf8296cf8fa9969edb8e6bc7e6458b63f50ddf7dff65d14",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/003-aggregate.json",
+    "aggregated_at": "2026-12-29T21:37:23.572Z",
     "review_result": {
-      "engineering-quality": "PASS",
-      "spec-compliance": "PASS"
+      "engineering-quality": "PASS"
     },
-    "reviewing_at": "2026-12-29T20:43:44.436Z",
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/002-validation.json",
+    "reviewing_at": "2026-12-29T21:33:13.946Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/003-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -152,33 +156,16 @@
           "exec",
           "vitest",
           "run",
-          "tests/integration/reader",
-          "tests/unit/reader",
-          "tests/unit/focus",
-          "tests/unit/channel-inbox.test.ts",
-          "tests/integration/ingestao",
-          "tests/unit/ingestao"
+          "tests/unit/ui",
+          "tests/unit/design-system",
+          "tests/unit/reader"
         ]
       },
       {
-        "category": "build",
+        "category": "integration",
         "argv": [
           "pnpm",
-          "build"
-        ]
-      },
-      {
-        "category": "test-ci",
-        "argv": [
-          "pnpm",
-          "test:ci"
-        ]
-      },
-      {
-        "category": "coverage",
-        "argv": [
-          "pnpm",
-          "test:coverage"
+          "test:e2e:curator"
         ]
       },
       {
@@ -186,6 +173,13 @@
         "argv": [
           "pnpm",
           "typecheck"
+        ]
+      },
+      {
+        "category": "test-ci",
+        "argv": [
+          "pnpm",
+          "test:ci"
         ]
       },
       {
@@ -197,12 +191,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-29T20:47:57.734Z",
+    "done_at": "2026-12-29T21:37:24.348Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-29T20:48:00.311Z",
-    "delivery_commit": "1659bfb7f712a2511807cdccf5732f0a67b5c2f3",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/002-reader-source-1659bfb.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,
