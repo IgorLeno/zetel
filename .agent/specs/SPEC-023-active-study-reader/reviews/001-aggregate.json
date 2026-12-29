@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "spec_id": "SPEC-023-active-study-reader",
+  "task_id": "001",
+  "fixed_point": "fb6d31cf71e716b4f770c765c740ef6bcc0341606aff7efc5200ab609a98cf73",
+  "generated_at": "2026-12-29T20:27:27.436Z",
+  "reviews_requested": 1,
+  "axes": [
+    "engineering-quality"
+  ],
+  "report_paths": [
+    ".agent/specs/SPEC-023-active-study-reader/reviews/001-engineering-quality.md"
+  ],
+  "report_hashes": {
+    ".agent/specs/SPEC-023-active-study-reader/reviews/001-engineering-quality.md": "1db4c77e21d6f8b0c438ce1de48b9abae3a46bca16b8fe6d94d7a8b4a3844cc4"
+  },
+  "reviewers": [
+    "claude-subagent-reviewer"
+  ],
+  "review_run_ids": [
+    "eq-f4d87ba4-d9d4-4a4e-8f4e-ba4de6e4a7bc"
+  ],
+  "package_ids": [
+    "pkg_ca83f3de6a9caa4c50c1d6b5"
+  ],
+  "findings_by_severity": {
+    "BLOCKING": 0,
+    "MAJOR": 0,
+    "MINOR": 0,
+    "NIT": 2
+  },
+  "findings_by_status": {
+    "OPEN": 2,
+    "RESOLVED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "findings": [
+    {
+      "axis": "engineering-quality",
+      "id": "F001",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "Teste de sobreposição não distingue menor altura de maior altura",
+      "evidence": "tests/unit/reader/reader-lines.test.ts, caso 'junta por sobreposição vertical': as duas caixas têm altura 10, então trocar Math.min por Math.max no limiar de sameRow (lib/reader-lines.ts) continuaria passando.",
+      "recommendation": "Acrescentar um par com alturas diferentes, por exemplo {top 0, height 20} e {top 14, height 10}, que deve virar uma linha só.",
+      "location": {
+        "file": "tests/unit/reader/reader-lines.test.ts",
+        "line": 11,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F002",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "Palavra partida entre itens do pdf.js não tem teste",
+      "evidence": "groupPdfItems concatena item.str sem separador para não partir palavras (lib/reader-lines.ts), mas todos os itens do teste separam palavras com item de espaço ou linha própria; juntar com espaço passaria nos testes e inflaria words e wordStart.",
+      "recommendation": "Acrescentar item('pala', 0, {hasEOL: false}) seguido de item('vra', 0) e esperar words 1.",
+      "location": {
+        "file": "tests/unit/reader/reader-lines.test.ts",
+        "line": 39,
+        "not_applicable_reason": null
+      }
+    }
+  ],
+  "blocking_findings": 0,
+  "result": "PASS"
+}

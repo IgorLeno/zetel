@@ -1,14 +1,18 @@
 ---
 id: "001"
 title: "Regras de leitura"
-status: DRAFT
+status: DONE
 blocked_by: []
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: STANDARD
+profile_justification: "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca."
+validation: PASS
+validated_at: "2026-12-29T20:25:57.702Z"
 ---
 
 ## Objetivo

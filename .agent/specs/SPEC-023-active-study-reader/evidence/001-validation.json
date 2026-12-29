@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "task_id": "001",
+  "execution_profile": "STANDARD",
+  "state_revision": 6,
+  "git_head": "4b88733b9f46d51007ee60ef9f337fd3db402329",
+  "tree_fingerprint": "baf3e58143b0512731d86024993feec60dc9d043da1909738ae7cf094613b2c2",
+  "tracked_diff_sha256": "6b98bc0b35311b2fdc53f8e5d11fa7a4ffed2e8a81d25aa51be2b5859aa3a66f",
+  "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "df7e0ab0ea382acd3597f351ff6e99e59d03d2638a3c7a75c72510e7b6d00a16",
+  "task_fingerprint": "d178d50bba3b57220fe61cd402123d01daa5e7a7b6c43ad2cfcb7e2372c3e999",
+  "plan_fingerprint": "08e3f4b7e36279a487483996ae40fd67e7eb9383fd292522615147f459a95492",
+  "fixed_point": "fb6d31cf71e716b4f770c765c740ef6bcc0341606aff7efc5200ab609a98cf73",
+  "commands": [
+    {
+      "category": "focused",
+      "argv": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "tests/unit/reader"
+      ],
+      "started_at": "2026-12-29T20:25:36.935Z",
+      "completed_at": "2026-12-29T20:25:44.443Z",
+      "duration_ms": 7499,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "2c484f0418eaa62e66cdc8a0b544ec04f669cb060ff1bcc317d57da5c0d00a60",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 352,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  2.76s (transform 456ms, setup 174ms, collect 372ms, tests 75ms, environment 2ms, prepare 706ms)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "typecheck",
+      "argv": [
+        "pnpm",
+        "typecheck"
+      ],
+      "started_at": "2026-12-29T20:25:44.443Z",
+      "completed_at": "2026-12-29T20:25:57.531Z",
+      "duration_ms": 13087,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e87f658d79ce7cab0c3553cf450dd8c27dcdc625c97bd411e30fd4140a9e951f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 74,
+        "stderr_bytes": 0,
+        "stdout_preview": "> tsc --noEmit",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "diff-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-29T20:25:57.531Z",
+      "completed_at": "2026-12-29T20:25:57.552Z",
+      "duration_ms": 20,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    }
+  ],
+  "waivers": [],
+  "recorded_at": "2026-12-29T20:25:57.626Z",
+  "validation_result": "PASS"
+}

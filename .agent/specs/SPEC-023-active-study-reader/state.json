@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 3,
+  "revision": 9,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -13,8 +13,13 @@
     {
       "id": "001",
       "title": "Regras de leitura",
-      "status": "DRAFT",
-      "blocked_by": []
+      "status": "DONE",
+      "blocked_by": [],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca.",
+      "reviews_requested": 1,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "002",
@@ -115,10 +120,54 @@
     }
   ],
   "session": {
-    "id": null,
-    "agent": null,
-    "task_id": null,
-    "status": null
+    "id": "task-001-20261229",
+    "agent": "claude-code",
+    "task_id": "001",
+    "status": "DONE",
+    "started_at": "2026-12-29T20:23:37.470Z",
+    "execution_profile": "STANDARD",
+    "profile_justification": "Funcoes puras novas com testes unitarios; sem I/O, banco ou seguranca.",
+    "reviews_requested": 1,
+    "validating_at": "2026-12-29T20:25:36.910Z",
+    "validation_result": "PASS",
+    "fixed_point": "fb6d31cf71e716b4f770c765c740ef6bcc0341606aff7efc5200ab609a98cf73",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/001-aggregate.json",
+    "aggregated_at": "2026-12-29T20:27:27.436Z",
+    "review_result": {
+      "engineering-quality": "PASS"
+    },
+    "reviewing_at": "2026-12-29T20:25:57.702Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/001-validation.json",
+    "gates_plan": [
+      {
+        "category": "focused",
+        "argv": [
+          "pnpm",
+          "exec",
+          "vitest",
+          "run",
+          "tests/unit/reader"
+        ]
+      },
+      {
+        "category": "typecheck",
+        "argv": [
+          "pnpm",
+          "typecheck"
+        ]
+      },
+      {
+        "category": "diff-check",
+        "argv": [
+          "git",
+          "diff",
+          "--check"
+        ]
+      }
+    ],
+    "done_at": "2026-12-29T20:27:28.217Z",
+    "active_task_cleared": true,
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,
