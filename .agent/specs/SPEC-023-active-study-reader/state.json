@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 23,
+  "revision": 24,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -35,7 +35,7 @@
     {
       "id": "003",
       "title": "Ler Markdown na tela",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "001",
         "002"
@@ -133,7 +133,7 @@
     "id": "task-003-20261229",
     "agent": "claude-code",
     "task_id": "003",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-29T20:51:16.295Z",
     "execution_profile": "STANDARD",
     "profile_justification": "Tela nova sobre rota ja revisada, com E2E offline; sem banco nem rota nova.",
@@ -193,7 +193,10 @@
     ],
     "done_at": "2026-12-29T21:37:24.348Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-29T21:37:27.153Z",
+    "delivery_commit": "ea0fbb795b52283dc52b96df657cf43984a6a673",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/003-markdown-reader-ea0fbb7.md"
   },
   "approval": {
     "spec": true,

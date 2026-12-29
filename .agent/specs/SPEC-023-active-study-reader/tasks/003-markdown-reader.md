@@ -1,14 +1,14 @@
 ---
 id: "003"
 title: "Ler Markdown na tela"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["001", "002"]
 writer: null
 reviewer: null
-commit: null
+commit: ea0fbb7
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/003-markdown-reader-ea0fbb7.md
 execution_profile: STANDARD
 profile_justification: "Tela nova sobre rota ja revisada, com E2E offline; sem banco nem rota nova."
 validation: PASS
