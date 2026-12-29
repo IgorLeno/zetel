@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 16,
+  "revision": 17,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -24,7 +24,7 @@
     {
       "id": "002",
       "title": "Texto do material no servidor",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [],
       "execution_profile": "FULL",
       "profile_justification": "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault.",
@@ -128,7 +128,7 @@
     "id": "task-002-20261229",
     "agent": "claude-code",
     "task_id": "002",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-29T20:27:30.284Z",
     "execution_profile": "FULL",
     "profile_justification": "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault.",
@@ -199,7 +199,10 @@
     ],
     "done_at": "2026-12-29T20:47:57.734Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-29T20:48:00.311Z",
+    "delivery_commit": "1659bfb7f712a2511807cdccf5732f0a67b5c2f3",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/002-reader-source-1659bfb.md"
   },
   "approval": {
     "spec": true,

@@ -1,14 +1,14 @@
 ---
 id: "002"
 title: "Texto do material no servidor"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: []
 writer: null
 reviewer: null
-commit: null
+commit: 1659bfb
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/002-reader-source-1659bfb.md
 execution_profile: FULL
 profile_justification: "HTML da fonte entra na pagina do app e rota nova serve arquivos do vault."
 validation: PASS
