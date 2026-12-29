@@ -1,0 +1,38 @@
+---
+id: "001"
+title: "Regras de leitura"
+status: DRAFT
+blocked_by: []
+writer: null
+reviewer: null
+commit: null
+push: null
+review_result: pending
+handoff: null
+---
+
+## Objetivo
+Portar do BookTrack o ritmo, a faixa e a rolagem, e agrupar palavras em linhas.
+
+Passos, interfaces e valores exatos: "Tarefa 1" de `docs/superpowers/plans/2026-12-29-estudo-ativo-entrega-1.md`, junto com
+"Global Constraints" e "Review Focus" do mesmo arquivo.
+
+## Perfil planejado
+`STANDARD`, uma revisão.
+
+## Criterios de aceitacao
+- Os valores dos testes do BookTrack são iguais no Zetel.
+- Bloco atômico fica ao menos 4 s; parágrafo novo acrescenta 0,45 s.
+
+## Testes
+Os testes listados na "Tarefa 1" do plano, escritos antes do código.
+OpenRouter sempre simulada.
+
+## Gates
+STANDARD: focados, `pnpm typecheck`, `git diff --check`; `pnpm test:ci` quando tocar código compartilhado.
+
+## Escopo
+Somente os arquivos listados em "Files" da "Tarefa 1".
+
+## Riscos
+Recuo e espaçamento enganarem a detecção de parágrafo no PDF → testes com os limites do plano.

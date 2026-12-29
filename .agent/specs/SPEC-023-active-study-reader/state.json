@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "revision": 3,
+  "spec": {
+    "id": "SPEC-023-active-study-reader",
+    "kind": "full",
+    "status": "APPROVED",
+    "approved_by": "Igor",
+    "approved_at": "2026-12-29T20:22:41.612Z"
+  },
+  "active_task": null,
+  "tasks": [
+    {
+      "id": "001",
+      "title": "Regras de leitura",
+      "status": "DRAFT",
+      "blocked_by": []
+    },
+    {
+      "id": "002",
+      "title": "Texto do material no servidor",
+      "status": "DRAFT",
+      "blocked_by": []
+    },
+    {
+      "id": "003",
+      "title": "Ler Markdown na tela",
+      "status": "DRAFT",
+      "blocked_by": [
+        "001",
+        "002"
+      ]
+    },
+    {
+      "id": "004",
+      "title": "Ler PDF na tela",
+      "status": "DRAFT",
+      "blocked_by": [
+        "003"
+      ]
+    },
+    {
+      "id": "005",
+      "title": "Guardar onde parou",
+      "status": "DRAFT",
+      "blocked_by": [
+        "004"
+      ]
+    },
+    {
+      "id": "006",
+      "title": "Formato e validação do roteiro",
+      "status": "DRAFT",
+      "blocked_by": [
+        "005"
+      ]
+    },
+    {
+      "id": "007",
+      "title": "Visual ao lado do texto",
+      "status": "DRAFT",
+      "blocked_by": [
+        "006"
+      ]
+    },
+    {
+      "id": "008",
+      "title": "Respostas e avaliação no servidor",
+      "status": "DRAFT",
+      "blocked_by": [
+        "007"
+      ]
+    },
+    {
+      "id": "009",
+      "title": "Janela de interrupção",
+      "status": "DRAFT",
+      "blocked_by": [
+        "008"
+      ]
+    },
+    {
+      "id": "010",
+      "title": "Retomar",
+      "status": "DRAFT",
+      "blocked_by": [
+        "009"
+      ]
+    },
+    {
+      "id": "011",
+      "title": "Salvar conceito e nota",
+      "status": "DRAFT",
+      "blocked_by": [
+        "009"
+      ]
+    },
+    {
+      "id": "012",
+      "title": "Chat embaixo do visual",
+      "status": "DRAFT",
+      "blocked_by": [
+        "009"
+      ]
+    },
+    {
+      "id": "013",
+      "title": "Material real e aceite",
+      "status": "DRAFT",
+      "blocked_by": [
+        "010",
+        "011",
+        "012"
+      ]
+    }
+  ],
+  "session": {
+    "id": null,
+    "agent": null,
+    "task_id": null,
+    "status": null
+  },
+  "approval": {
+    "spec": true,
+    "plan": true,
+    "tasks": true,
+    "architecture_decisions": true,
+    "integrity": {
+      "algorithm": "SHA-256",
+      "format_version": 1,
+      "manifest": [
+        {
+          "path": "PLAN.md",
+          "sha256": "55daadc6c025ac0b0a91c3f147eeb6f6f88a221d1a85dc2f3e5aa83512b51f78"
+        },
+        {
+          "path": "SPEC.md",
+          "sha256": "0ed300b53cfd812f75898ea5eaebbf0d2a1ef55a9353bd05024195649c9521c5"
+        },
+        {
+          "path": "TASKS.md",
+          "sha256": "6240809aed6c241e347ff650eb30405ce79cb3b57ee69e9b976fc9ddc5c74415"
+        },
+        {
+          "path": "tasks/001-reading-rules.md",
+          "sha256": "d178d50bba3b57220fe61cd402123d01daa5e7a7b6c43ad2cfcb7e2372c3e999"
+        },
+        {
+          "path": "tasks/002-reader-source.md",
+          "sha256": "7cd9554ad27b2b1efd3a7faa54175a9c791f2a7037c7a0f49ae5729436ceb75d"
+        },
+        {
+          "path": "tasks/003-markdown-reader.md",
+          "sha256": "8527def4d992a5d65c639ff1475a25c11fcaea5707c762dda62be25f39de7df8"
+        },
+        {
+          "path": "tasks/004-pdf-reader.md",
+          "sha256": "75b42a14e896c02b7909946f78ee1f07092f287934dbdae91d293b3b05268a5e"
+        },
+        {
+          "path": "tasks/005-reading-progress.md",
+          "sha256": "c550afd738ed21c78ef0c68ea8396768d504d42f6e3e5cc0195832c68c0baaf6"
+        },
+        {
+          "path": "tasks/006-study-script.md",
+          "sha256": "1312e2cc304e9472c130c404c28bd48c83f52250e8424a017a2c8e6c5f823417"
+        },
+        {
+          "path": "tasks/007-visual-stage.md",
+          "sha256": "af6031e5c224389daa3bcbc89fd61f0f19f776f236cba2c0b3351f3ebc4207e3"
+        },
+        {
+          "path": "tasks/008-answers.md",
+          "sha256": "f9bc2809a881b1c5be3168b94de1e96753edceb5f7db97893baa40b093017451"
+        },
+        {
+          "path": "tasks/009-interruption-window.md",
+          "sha256": "22565f816898c30b39b54c034f77944d01856dd8cf8ac487173bdf74127a178b"
+        },
+        {
+          "path": "tasks/010-recap.md",
+          "sha256": "efa23db6fdb9155551330f879aaabaec448fa5cc9531b48173b9210e3f48bde1"
+        },
+        {
+          "path": "tasks/011-concepts-notes.md",
+          "sha256": "7bf0d6d5e7ecd68d5cf014b2f40883e8400ec73622a4e8ecb4c89dce5d62fb12"
+        },
+        {
+          "path": "tasks/012-reader-chat.md",
+          "sha256": "6eed50bac4b92b957a881a95e88d2190381c73dfef4bb3f61d7a878841cb65ec"
+        },
+        {
+          "path": "tasks/013-real-material.md",
+          "sha256": "2275d499296575a9d283e8f5174b5493d9e4acf48d105aa232d0d078e6f7280e"
+        }
+      ],
+      "digest": "100ec39134a950ab0f4733789242283747b2ec51c2d9aaa77b99a526b5c8961b",
+      "kind": "full",
+      "confirmed_human": true,
+      "approved_by": "Igor",
+      "approved_at": "2026-12-29T20:22:41.612Z"
+    }
+  }
+}
