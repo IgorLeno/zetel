@@ -175,7 +175,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
 
   const { failed: saveFailed, markRead } = useReadingProgress({
     url: `${url}/progress`,
-    unit: units[pos.unit]?.unit ?? null,
+    // Voltando à unidade anterior, a última palavra só é conhecida depois de medir.
+    unit: current || Number.isFinite(pos.word) ? units[pos.unit]?.unit ?? null : null,
     // A palavra guardada, e não a da linha: abrir e fechar não muda a posição salva.
     word: Number.isFinite(pos.word) ? pos.word : word,
     playing,

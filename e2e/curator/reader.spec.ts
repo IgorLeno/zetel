@@ -628,11 +628,14 @@ test.describe('guardar onde parou', () => {
     await page.keyboard.press('PageDown');
     await page.keyboard.press('PageDown');
     await expect(line(page)).toHaveAttribute('data-text', 'Terceira seção');
+    // Clique depois da troca de seção: só a saída grava esta linha.
+    await page.getByTestId('reader-text').getByText('Fim do material.').click();
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim do material.');
     const url = page.url();
     await page.locator('.reader-bar a').first().click();
     await expect(reader(page)).toHaveCount(0);
     await page.goto(url);
-    await expect(line(page)).toHaveAttribute('data-text', 'Terceira seção', { timeout: 60_000 });
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim do material.', { timeout: 60_000 });
     const jumped = (await stored(page, request, zetel.id))!;
     expect(jumped.read).toEqual(first.read);
     expect(jumped.unit).not.toBe(first.unit);
@@ -640,6 +643,11 @@ test.describe('guardar onde parou', () => {
 
   test('pausar grava na hora o que o relógio leu', async ({ page, request }) => {
     const zetel = await createZetel(request, 'Pausa', { 'entalpia.md': MATERIAL });
+    // Sem a gravação periódica, só a pausa pode gravar.
+    await page.addInitScript(() => {
+      const real = window.setInterval;
+      window.setInterval = ((run: TimerHandler, ms?: number) => (ms === 5000 ? 0 : real(run, ms))) as typeof setInterval;
+    });
     await openReader(page, zetel.slug, 'entalpia.md');
     await expect(line(page)).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('Space');
@@ -697,6 +705,30 @@ test.describe('guardar onde parou', () => {
     expect(progress.word).toBe(Number(await attr(page, 'data-word')));
     expect(progress.read[progress.unit]).toHaveLength(1);
     expect(progress.read[progress.unit][0][0]).toBe(0);
+  });
+
+  test('trecho recusado não barra os seguintes; voltar de seção não grava o começo dela', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Gravação recusada', { 'entalpia.md': MATERIAL });
+    const bodies: { unit: string; word: number; read: Record<string, unknown> }[] = [];
+    await page.route(patches, (route) => {
+      bodies.push(route.request().postDataJSON());
+      return bodies.length === 1 ? route.fulfill({ status: 400, json: {} }) : route.continue();
+    });
+    await openReader(page, zetel.slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('PageDown'); // grava, e é recusada
+    await expect(page.getByRole('status').filter({ hasText: FAILED })).toBeVisible();
+    await page.keyboard.press('ArrowUp');
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    await expect.poll(async () => (await stored(page, request, zetel.id))?.word).toBe(Number(await attr(page, 'data-word')));
+    const [refused, ...later] = bodies;
+    expect(Object.keys(refused.read)).toHaveLength(1);
+    for (const body of later) {
+      expect(body.read).toEqual({});
+      if (body.unit === refused.unit) continue;
+      expect(body.word).toBeGreaterThan(0);
+    }
   });
 
   test('gravação lenta: uma por vez, e a posição mais nova vence', async ({ page, request }) => {

@@ -33,7 +33,7 @@ export function useReadingProgress({ url, unit, word, playing }: {
     s.stored ??= place;
     const all = Object.entries(mergeReadRanges(s.sent, s.unsent))
       .flatMap(([u, ranges]) => ranges.map((range) => [u, range] as const));
-    if (place === s.stored && !all.length) return;
+    if (place === s.stored && !all.length && !s.sending) return;
     if (s.sending && !leaving) {
       s.again = true;
       return;
@@ -46,6 +46,7 @@ export function useReadingProgress({ url, unit, word, playing }: {
     s.unsent = group(all.slice(MAX_RANGES));
 
     let ok = false;
+    let refused = false;
     try {
       const res = await fetch(url, {
         method: 'PATCH',
@@ -55,11 +56,13 @@ export function useReadingProgress({ url, unit, word, playing }: {
         signal: control.signal,
       });
       ok = res.ok;
+      refused = res.status === 400;
     } catch { /* sem rede: os trechos ficam em `sent` e voltam na próxima */ }
     if (s.sending !== control) return;
     s.sending = null;
     s.stored = ok ? place : '';
-    if (ok) s.sent = {};
+    // Recusado: algum trecho é de seção que sumiu, e reenviá-lo barraria todas as próximas.
+    if (ok || refused) s.sent = {};
     setFailed(!ok);
     if (s.again) void latest.current();
   }
