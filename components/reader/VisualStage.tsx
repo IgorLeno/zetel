@@ -67,7 +67,7 @@ function Scene({ cue, src, playing, onInteract, onResume }: SceneControls & { cu
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [late, setLate] = useState(false);
-  /** Carregou de novo: saiu do arquivo do roteiro, talvez para uma página de fora. */
+  /** Carregou de novo: saiu do arquivo do roteiro. Sair do app já é barrado pela CSP da página. */
   const [left, setLeft] = useState(false);
   const loaded = useRef(false);
   /** O teclado pode ter ficado dentro da cena, onde os atalhos da leitura não chegam. */

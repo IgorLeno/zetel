@@ -1013,6 +1013,21 @@ test.describe('visual ao lado do texto', () => {
     await expect(stage(page).locator('iframe')).toHaveCount(0);
   });
 
+  test('cena não navega para fora do app, nem antes de terminar de carregar', async ({ page, request }) => {
+    const outside: string[] = [];
+    await page.route('https://example.com/**', (route) => {
+      outside.push(route.request().url());
+      return route.fulfill({ contentType: 'text/html', body: 'fora' });
+    });
+    const { slug } = await study(request, "<script>location.href = 'https://example.com/?dados=1';</script>");
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await clickWord(page, 'laboratórios');
+    await expect(stage(page).getByRole('status').filter({ hasText: SCENE.alt })).toBeVisible({ timeout: 10_000 });
+    expect(outside).toEqual([]);
+    expect((await page.goto('/'))!.headers()['content-security-policy']).toBe("frame-src 'self'");
+  });
+
   test('visual que a tela não acha não reaparece na seção seguinte', async ({ page, request }) => {
     const { slug } = await study(request, scene(), [{ ...SCENE, end: undefined }]);
     await page.route(/\/api\/zetels\/[^/]+\/reader\/[^/]+$/, async (route) => {
