@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 38,
+  "revision": 39,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -62,7 +62,7 @@
     {
       "id": "005",
       "title": "Guardar onde parou",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "004"
       ],
@@ -143,7 +143,7 @@
     "id": "task-005-20261230",
     "agent": "claude-code",
     "task_id": "005",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-30T14:58:08.669Z",
     "execution_profile": "FULL",
     "profile_justification": "Migration nova com tabelas de progresso e respostas; rota de escrita.",
@@ -217,7 +217,10 @@
     "reviewing_at": "2026-12-30T16:25:11.097Z",
     "done_at": "2026-12-30T16:29:42.758Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-30T16:29:46.064Z",
+    "delivery_commit": "cf618390e71513cd713d4ce746e37295e740dfdd",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/005-reading-progress-cf61839.md"
   },
   "approval": {
     "spec": true,

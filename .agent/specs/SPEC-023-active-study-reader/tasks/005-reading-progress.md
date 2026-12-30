@@ -1,14 +1,14 @@
 ---
 id: "005"
 title: "Guardar onde parou"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["004"]
 writer: null
 reviewer: null
-commit: null
+commit: cf61839
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/005-reading-progress-cf61839.md
 execution_profile: FULL
 profile_justification: "Migration nova com tabelas de progresso e respostas; rota de escrita."
 validation: PASS
