@@ -1,14 +1,14 @@
 ---
 id: "009"
 title: "Janela de interrupção"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["008"]
 writer: null
 reviewer: null
-commit: null
+commit: 9d56a6e
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/009-interruption-window-9d56a6e.md
 execution_profile: STANDARD
 profile_justification: "Tela nova sobre a leitura, sem banco nem servir arquivos; perfil planejado."
 validation: PASS

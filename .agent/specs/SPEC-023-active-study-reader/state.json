@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 68,
+  "revision": 69,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -114,7 +114,7 @@
     {
       "id": "009",
       "title": "Janela de interrupção",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "008"
       ],
@@ -163,7 +163,7 @@
     "id": "task-009-20261230",
     "agent": "claude-code",
     "task_id": "009",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-30T18:03:39.938Z",
     "execution_profile": "STANDARD",
     "profile_justification": "Tela nova sobre a leitura, sem banco nem servir arquivos; perfil planejado.",
@@ -222,7 +222,10 @@
     ],
     "done_at": "2026-12-30T18:58:02.543Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-30T18:58:05.088Z",
+    "delivery_commit": "9d56a6eb5cbf7ac0b457afe114ac0eb1386e87a2",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/009-interruption-window-9d56a6e.md"
   },
   "approval": {
     "spec": true,
