@@ -3,7 +3,7 @@ import { mergeReadRanges, type ReadRanges } from './reader-core';
 
 export { coverage, mergeReadRanges, type ReadRanges } from './reader-core';
 
-/** Onde o leitor parou em cada material (SPEC-023). */
+/** Onde o leitor parou em cada material e o que o Igor respondeu (SPEC-023). */
 
 export interface ReadingProgress {
   unit: string;
@@ -48,4 +48,43 @@ export function saveProgress(
          SET unit = excluded.unit, word = excluded.word, read = excluded.read, updated_at = excluded.updated_at`,
     ).run(fileId, p.unit, p.word, JSON.stringify(read), new Date().toISOString());
   }).immediate();
+}
+
+export type AnswerResult = 'acertou' | 'parcial' | 'errou' | 'nao_sei' | 'pulou' | 'visto';
+
+export interface StudyAnswer {
+  id: number;
+  cueId: string;
+  conceptId: string;
+  /** 2 é a volta do conceito. */
+  attempt: 1 | 2;
+  result: AnswerResult;
+  answer: string | null;
+  comment: string | null;
+}
+
+/** Em ordem de gravação: vale a linha mais recente de cada item e tentativa. */
+export function listAnswers(db: Database.Database, fileId: string): StudyAnswer[] {
+  return db
+    .prepare(
+      `SELECT id, cue_id AS cueId, concept_id AS conceptId, attempt, result, answer, comment
+         FROM study_answers WHERE file_id = ? ORDER BY id`,
+    )
+    .all(fileId) as StudyAnswer[];
+}
+
+export function addAnswer(
+  db: Database.Database,
+  fileId: string,
+  a: Omit<StudyAnswer, 'id'> & { revision: number; mode: 'texto' | 'voz' },
+): StudyAnswer {
+  const { cueId, conceptId, attempt, result, answer, comment } = a;
+  const { lastInsertRowid } = db
+    .prepare(
+      `INSERT INTO study_answers
+         (file_id, cue_id, revision, concept_id, attempt, mode, result, answer, comment, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(fileId, cueId, a.revision, conceptId, attempt, a.mode, result, answer, comment, new Date().toISOString());
+  return { id: Number(lastInsertRowid), cueId, conceptId, attempt, result, answer, comment };
 }

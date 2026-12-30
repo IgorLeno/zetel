@@ -4,7 +4,7 @@ import { isPdfFilename } from '@/lib/pdf-service';
 import type { ClientCue, ClientScript } from '@/lib/reader-cues';
 import { openReader, readerNotFound } from '@/lib/reader-http';
 import { loadReaderSource, type ReaderSource } from '@/lib/reader-source';
-import { getProgress } from '@/lib/study-progress-service';
+import { getProgress, listAnswers } from '@/lib/study-progress-service';
 import type { Anchor, ResolvedCue } from '@/lib/study-script';
 import { loadScript } from '@/lib/study-script-service';
 
@@ -105,5 +105,6 @@ export async function GET(_request: Request, ctx: Ctx) {
     })),
     script,
     progress: getProgress(db, fileId),
+    answers: listAnswers(db, fileId),
   });
 }

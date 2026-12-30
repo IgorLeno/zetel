@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "spec_id": "SPEC-023-active-study-reader",
+  "task_id": "008",
+  "fixed_point": "00d99b2f1a98d0f6c8ea3018672f805e09eb744e80c2e9fa8eeece5b87644516",
+  "generated_at": "2026-12-30T18:02:58.718Z",
+  "reviews_requested": 1,
+  "axes": [
+    "engineering-quality"
+  ],
+  "report_paths": [
+    ".agent/specs/SPEC-023-active-study-reader/reviews/008-engineering-quality.md"
+  ],
+  "report_hashes": {
+    ".agent/specs/SPEC-023-active-study-reader/reviews/008-engineering-quality.md": "34602a458a43b8729e23576c0d1dd4a1fe565795db07d0c686b4e4bfc324cf0b"
+  },
+  "reviewers": [
+    "claude-subagent-reviewer"
+  ],
+  "review_run_ids": [
+    "eq-e57692e2-9058-42a8-bfb5-20f9771c6f97"
+  ],
+  "package_ids": [
+    "pkg_52be2a07d5a03eea14731718"
+  ],
+  "findings_by_severity": {
+    "BLOCKING": 0,
+    "MAJOR": 0,
+    "MINOR": 4,
+    "NIT": 2
+  },
+  "findings_by_status": {
+    "OPEN": 6,
+    "RESOLVED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "findings": [
+    {
+      "axis": "engineering-quality",
+      "id": "F001",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Item que saiu do roteiro prende a volta de todos os conceitos seguintes",
+      "evidence": "pendingRetry só recebe respostas e devolve sempre o primeiro conceito pronto. Sonda: com 'gone:a:1:errou' seguido de 'q2:b:1:errou', devolve 'gone'. Se uma revisão do roteiro removeu ou perdeu o item 'gone', o POST responde 404, nenhuma linha de tentativa 2 é gravada e a função continua devolvendo 'gone'; o conceito b nunca volta. A assinatura é a do brief, então a proteção cabe a quem chama.",
+      "recommendation": "Na tarefa 9, passar a pendingRetry só respostas cujo cueId ainda existe em script.cues, com um teste; ou documentar essa exigência na função.",
+      "location": {
+        "file": "lib/study-flow.ts",
+        "line": 46,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F002",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "correct aceita item pulado e fecha a tentativa sem resposta",
+      "evidence": "Por leitura: latest(attempt) devolve também a linha 'pulou', e correct grava acertou, parcial ou errou com answer nulo. Depois disso settled() considera a tentativa respondida, e answer passa a devolver essa linha: a pessoa não consegue mais responder a pergunta que pulou. A tela prevista não oferece a troca em item pulado, mas a rota é quem garante a regra. Não há teste para o caso.",
+      "recommendation": "Tratar row.result === 'pulou' como sem resposta para corrigir (409) e cobrir em teste.",
+      "location": {
+        "file": "app/api/zetels/[id]/reader/[fileId]/answers/route.ts",
+        "line": 91,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F003",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "A troca de resultado perde o modo da resposta original",
+      "evidence": "Por leitura: a linha nova copia texto e comentário da anterior, mas mode vem do pedido, com padrão 'texto'. Uma resposta por voz corrigida sem mode fica gravada como texto. O cliente não tem como acertar depois de recarregar, porque StudyAnswer não traz mode. Hoje não há efeito visível; passa a importar com a voz, na entrega 2.",
+      "recommendation": "Em correct, ler mode da linha original no banco e ignorar o do pedido.",
+      "location": {
+        "file": "app/api/zetels/[id]/reader/[fileId]/answers/route.ts",
+        "line": 93,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F004",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Cortes por unidade UTF-16 podem partir um caractere",
+      "evidence": "O início do trecho (end - 2.000), o fim do trecho e o corte do comentário em 600 usam índices UTF-16. Sonda: um comentário com emoji na posição 599 volta do SQLite com caracteres de substituição no fim. No trecho, sobra um surrogate isolado no JSON enviado; se o provedor o recusar (não verificado), aquele item cai sempre na autoavaliação. Letras matemáticas de PDF, como o x itálico, ocupam duas unidades.",
+      "recommendation": "Aplicar toWellFormed() ou descartar o surrogate solto nas pontas, no trecho e no comentário.",
+      "location": {
+        "file": "app/api/zetels/[id]/reader/[fileId]/answers/route.ts",
+        "line": 45,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F005",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "Comentário com bloco de código derruba uma avaliação válida",
+      "evidence": "Sonda: extractJson lança SyntaxError quando o JSON é válido mas o comentário contém uma cerca de três crases, porque a expressão extrai o miolo da cerca antes de tentar o JSON inteiro. O efeito é cair na autoavaliação, sem perda. O defeito já existia na função reutilizada.",
+      "recommendation": "Pedir no prompt comentário sem Markdown, ou tentar JSON.parse do texto inteiro primeiro.",
+      "location": {
+        "file": "lib/study-coach.ts",
+        "line": 54,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F006",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "Trocar tarde o resultado reinicia a espera de duas interrupções",
+      "evidence": "Sonda: q1 errou, q2 e q3 respondidas devolve q1; se depois q1 é trocada de errou para parcial, devolve null até haver duas interrupções novas. É a leitura literal de 'depois dela', e o fim do material ainda traz o conceito, então só atrasa.",
+      "recommendation": "Opcional: contar a espera a partir da primeira resposta não pulada do item.",
+      "location": {
+        "file": "lib/study-flow.ts",
+        "line": 50,
+        "not_applicable_reason": null
+      }
+    }
+  ],
+  "blocking_findings": 0,
+  "result": "PASS"
+}

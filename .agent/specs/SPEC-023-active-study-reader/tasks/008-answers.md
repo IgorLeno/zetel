@@ -1,14 +1,18 @@
 ---
 id: "008"
 title: "Respostas e avaliação no servidor"
-status: DRAFT
+status: DONE
 blocked_by: ["007"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: STANDARD
+profile_justification: "Avaliacao e gravacao em tabela que ja existe, sem migration; perfil planejado."
+validation: PASS
+validated_at: "2026-12-30T17:59:20.665Z"
 ---
 
 ## Objetivo

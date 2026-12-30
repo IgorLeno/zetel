@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 55,
+  "revision": 61,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -101,10 +101,15 @@
     {
       "id": "008",
       "title": "Respostas e avaliação no servidor",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "007"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Avaliacao e gravacao em tabela que ja existe, sem migration; perfil planejado.",
+      "reviews_requested": 1,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "009",
@@ -150,25 +155,24 @@
     }
   ],
   "session": {
-    "id": "task-007-20261230",
+    "id": "task-008-20261230",
     "agent": "claude-code",
-    "task_id": "007",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-30T17:02:39.942Z",
-    "execution_profile": "FULL",
-    "profile_justification": "Serve HTML e imagens do vault; perfil planejado.",
-    "reviews_requested": 2,
-    "validating_at": "2026-12-30T17:30:13.242Z",
+    "task_id": "008",
+    "status": "DONE",
+    "started_at": "2026-12-30T17:50:58.947Z",
+    "execution_profile": "STANDARD",
+    "profile_justification": "Avaliacao e gravacao em tabela que ja existe, sem migration; perfil planejado.",
+    "reviews_requested": 1,
+    "validating_at": "2026-12-30T17:56:50.633Z",
     "validation_result": "PASS",
-    "fixed_point": "6414cd245ede5f6b0b3cb471df897574621f00dffbf61b9e01c0d1a8da926643",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/007-aggregate.json",
-    "aggregated_at": "2026-12-30T17:47:34.984Z",
+    "fixed_point": "00d99b2f1a98d0f6c8ea3018672f805e09eb744e80c2e9fa8eeece5b87644516",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/008-aggregate.json",
+    "aggregated_at": "2026-12-30T18:02:58.718Z",
     "review_result": {
-      "engineering-quality": "PASS",
-      "spec-compliance": "PASS"
+      "engineering-quality": "PASS"
     },
-    "reviewing_at": "2026-12-30T17:43:24.456Z",
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/007-validation.json",
+    "reviewing_at": "2026-12-30T17:59:20.665Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/008-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -182,17 +186,10 @@
         ]
       },
       {
-        "category": "integration",
+        "category": "typecheck",
         "argv": [
           "pnpm",
-          "test:e2e:curator"
-        ]
-      },
-      {
-        "category": "build",
-        "argv": [
-          "pnpm",
-          "build"
+          "typecheck"
         ]
       },
       {
@@ -200,20 +197,6 @@
         "argv": [
           "pnpm",
           "test:ci"
-        ]
-      },
-      {
-        "category": "coverage",
-        "argv": [
-          "pnpm",
-          "test:coverage"
-        ]
-      },
-      {
-        "category": "typecheck",
-        "argv": [
-          "pnpm",
-          "typecheck"
         ]
       },
       {
@@ -225,12 +208,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-30T17:47:35.424Z",
+    "done_at": "2026-12-30T18:02:59.063Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-30T17:47:37.715Z",
-    "delivery_commit": "28db284aaad6f86857e76fea327d219d0ce02b8a",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/007-script-visuals-28db284.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,
