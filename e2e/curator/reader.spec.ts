@@ -391,3 +391,38 @@ test('falhas: 500 sem JSON tem nova tentativa; processar roda uma vez e não ent
   expect(loads).toBe(before + 1);
   expect(errors).toEqual([]);
 });
+
+test('lista de estudos: o clique avisa que está abrindo, e repetir não recomeça', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const { slug } = await createZetel(request, 'Abertura lenta', { 'a.md': '# A\n\nTexto.\n' });
+  let requests = 0;
+  let release = () => {};
+  let held = Promise.resolve();
+  const hold = () => { held = new Promise<void>((resolve) => { release = resolve; }); };
+  await page.route(`**/zetel/${slug}?**`, async (route) => {
+    // A pré-busca do atalho "Retomar" não é um clique.
+    if (!route.request().headers()['next-router-prefetch']) requests++;
+    await held;
+    await route.continue();
+  });
+
+  await page.goto('/zetel');
+  await expect(page.locator('.home-hello h1')).not.toHaveText('Olá!');
+  hold();
+  const study = page.locator('.zetel-row', { hasText: 'Abertura lenta' }).locator('.zetel-open');
+  await study.click();
+  await expect(study).toContainText('Abrindo…');
+  await study.click();
+  await study.click();
+  expect(requests).toBe(1);
+  release();
+  await expect(page).toHaveURL(new RegExp(`/zetel/${slug}$`), { timeout: 60_000 });
+
+  await page.goto('/zetel');
+  await expect(page.locator('.home-hello h1')).not.toHaveText('Olá!'); // a saudação muda quando a página já responde a cliques
+  hold();
+  await page.getByRole('link', { name: 'Retomar Abertura lenta' }).click();
+  await expect(page.getByRole('link', { name: 'Abrindo Abertura lenta…' })).toBeVisible();
+  release();
+  await expect(page).toHaveURL(new RegExp(`/zetel/${slug}$`), { timeout: 60_000 });
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Zetel } from '@/types/zetel';
 import { formatRelative } from '@/lib/relative-time';
@@ -37,6 +37,15 @@ export function ZetelList({ initial, stats = {} }: { initial: Zetel[]; stats?: R
   const [dialog, setDialog] = useState<Dialog>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [navigating, startNavigation] = useTransition();
+  const [target, setTarget] = useState<string | null>(null);
+  const opening = navigating ? target : null;
+
+  function open(slug: string) {
+    if (slug === opening) return; // clicar de novo recomeçaria a abertura do zero
+    setTarget(slug);
+    startNavigation(() => router.push(`/zetel/${slug}`));
+  }
 
   // Mantém a lista em sincronia quando o server component revalida (router.refresh).
   useEffect(() => setZetels(initial), [initial]);
@@ -94,14 +103,17 @@ export function ZetelList({ initial, stats = {} }: { initial: Zetel[]; stats?: R
               <button
                 className="zetel-open"
                 type="button"
-                onClick={() => router.push(`/zetel/${z.slug}`)}
+                aria-busy={opening === z.slug}
+                onClick={() => open(z.slug)}
               >
                 <span className="zetel-cover" aria-hidden>
                   <span>{z.displayName.trim().charAt(0).toUpperCase() || 'Z'}</span>
                 </span>
                 <span className="zetel-name">{z.displayName}</span>
                 <span className="zetel-meta">
-                  {info ? `${plural(info.sources, 'fonte', 'fontes')} · ` : ''}{formatRelative(when)}
+                  {opening === z.slug
+                    ? 'Abrindo…'
+                    : <>{info ? `${plural(info.sources, 'fonte', 'fontes')} · ` : ''}{formatRelative(when)}</>}
                 </span>
               </button>
 

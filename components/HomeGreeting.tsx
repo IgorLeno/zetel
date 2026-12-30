@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { useEffect, useState } from 'react';
 import { PartnerOrb } from './PartnerOrb';
 import { ZetelLockup } from './ZetelLogo';
@@ -10,6 +10,11 @@ function greetingFor(hour: number) {
   if (hour < 12) return 'Bom dia';
   if (hour < 18) return 'Boa tarde';
   return 'Boa noite';
+}
+
+function ResumeLabel({ name }: { name: string }) {
+  const { pending } = useLinkStatus();
+  return pending ? <>Abrindo {name}…</> : <>Retomar {name}</>;
 }
 
 /** Saudação da tela inicial. A hora vem do navegador para não depender do fuso do servidor. */
@@ -32,7 +37,7 @@ export function HomeGreeting({ resume }: { resume: { slug: string; name: string 
           <div className="home-chips">
             {resume && (
               <Link className="chip chip--accent" href={`/zetel/${resume.slug}`}>
-                <span className="chip-dot" aria-hidden /> Retomar {resume.name}
+                <span className="chip-dot" aria-hidden /> <ResumeLabel name={resume.name} />
               </Link>
             )}
             <Link className="chip" href="/parceiros">Escolher parceiro</Link>
