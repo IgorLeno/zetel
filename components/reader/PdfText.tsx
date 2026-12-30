@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
-import { loadPdfJs } from '@/lib/pdfjs-client';
+import { closePdf, loadPdfJs } from '@/lib/pdfjs-client';
 import { groupPdfItems, type PdfItem } from '@/lib/reader-lines';
 import type { TextViewProps } from './MarkdownText';
 
@@ -44,8 +44,7 @@ export function PdfText({ url, pageNumber, zoom, onLines, onFail }: TextViewProp
     setDoc(opening);
     return () => {
       live = false;
-      // Libera documento e requisições; o worker compartilhado continua vivo.
-      void task?.destroy();
+      if (task) closePdf(task);
     };
   }, [url]);
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask, TextLayer } from 'pdfjs-dist';
-import { loadPdfJs } from '@/lib/pdfjs-client';
+import { closePdf, loadPdfJs } from '@/lib/pdfjs-client';
 
 const RENDER_SCALE = 1.4;
 
@@ -84,8 +84,7 @@ export function PdfReader({
     })();
     return () => {
       cancelled = true;
-      // Libera documento e requisições; o worker compartilhado continua vivo.
-      if (task) void task.destroy();
+      if (task) closePdf(task);
     };
     // A página inicial é aplicada novamente abaixo sem reabrir o documento.
     // eslint-disable-next-line react-hooks/exhaustive-deps

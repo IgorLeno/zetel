@@ -81,6 +81,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => READER_PREFS.parse(null));
   const [barHidden, setBarHidden] = useState(false);
   const [measured, setMeasured] = useState<Measured | null>(null);
+  const [pdfTry, setPdfTry] = useState(0);
   const [pos, setPos] = useState<Position>({ unit: 0, word: 0, kind: 'jump' });
   const [playing, setPlaying] = useState(false);
 
@@ -160,11 +161,18 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     else openUnit(pos.unit + dir, dir > 0 ? 0 : Infinity);
   }
 
-  /** Linha mais próxima na altura; no empate (colunas do PDF), a mais próxima na largura. */
+  /**
+   * Linha mais próxima na altura; no empate (colunas do PDF), a mais próxima na largura.
+   * No PDF, o vão entre linhas também empata: a outra coluna pode ter uma linha bem nessa altura.
+   */
   function goToPoint(x: number, y: number) {
     const dy = ({ box }: ReaderLine) => Math.max(box.top - y, y - box.top - box.height, 0);
     const dx = ({ box }: ReaderLine) => Math.max(box.left - x, x - box.left - box.width, 0);
-    const target = lines.reduce((best, l, i) => ((dy(l) - dy(lines[best]) || dx(l) - dx(lines[best])) < 0 ? i : best), 0);
+    const row = (l: ReaderLine) => (isPdf && dy(l) < 0.35 * l.box.height ? 0 : dy(l));
+    const target = lines.reduce((best, l, i) => {
+      const b = lines[best];
+      return (row(l) - row(b) || dx(l) - dx(b) || dy(l) - dy(b)) < 0 ? i : best;
+    }, 0);
     if (!lines[target]) return;
     setPos({ unit: pos.unit, word: lines[target].wordStart, kind: Math.abs(target - k) <= 1 ? 'step' : 'jump' });
   }
@@ -373,7 +381,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       )}
       {current?.failed && (
         <p className="reader-warning" role="alert">
-          Não foi possível abrir esta página do PDF. Tente outra página ou confira o arquivo em Fontes.
+          Não foi possível abrir esta página do PDF.{' '}
+          <button type="button" className="btn" onClick={() => { setMeasured(null); setPdfTry((n) => n + 1); }}>Tentar de novo</button>
         </p>
       )}
       {isPdf && !current && <p className="reader-wait" role="status">Abrindo a página…</p>}
@@ -387,7 +396,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
             </>
           )}
           {isPdf ? (
-            <PdfText url={`/api/zetels/${zetelId}/files/${fileId}/pdf`} pageNumber={unit.pageNumber!}
+            <PdfText key={pdfTry} url={`/api/zetels/${zetelId}/files/${fileId}/pdf`} pageNumber={unit.pageNumber!}
               zoom={prefs.zoom} onLines={onLines} onFail={onFail} />
           ) : (
             <MarkdownText key={unit.unit} html={unit.html ?? ''} zoom={prefs.zoom} onLines={onLines} />

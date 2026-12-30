@@ -1,6 +1,9 @@
+import type { PDFDocumentLoadingTask } from 'pdfjs-dist';
+
 type PdfJs = typeof import('pdfjs-dist');
 
 let pdfjsPromise: Promise<PdfJs> | null = null;
+let closing: Promise<unknown> = Promise.resolve();
 
 /**
  * Carrega o pdf.js só no cliente (D1). O worker roda num Web Worker empacotado
@@ -18,5 +21,11 @@ export function loadPdfJs(): Promise<PdfJs> {
       return pdfjs;
     });
   }
-  return pdfjsPromise;
+  const loading = pdfjsPromise;
+  return closing.then(() => loading);
+}
+
+/** Libera documento e requisições. O próximo `loadPdfJs` espera: o pdf.js recusa abrir enquanto o worker fecha. */
+export function closePdf(task: PDFDocumentLoadingTask): void {
+  closing = Promise.allSettled([closing, task.destroy()]);
 }

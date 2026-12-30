@@ -369,6 +369,10 @@ async function expectOnInk(page: Page, k: number) {
   const box = (await line(page).boundingBox())!;
   expect(box.y).toBeLessThanOrEqual(rows[k].top);
   expect(box.y + box.height).toBeGreaterThanOrEqual(rows[k].bottom);
+  // Faixa padrão de 3 linhas: cobre a atual e as vizinhas.
+  const band = (await page.getByTestId('reader-band').boundingBox())!;
+  expect(band.y).toBeLessThanOrEqual(rows[Math.max(k - 1, 0)].top);
+  expect(band.y + band.height).toBeGreaterThanOrEqual(rows[Math.min(k + 1, rows.length - 1)].bottom);
   if (k > 0) expect(box.y).toBeGreaterThan((rows[k - 1].top + rows[k - 1].bottom) / 2);
   if (rows[k + 1]) expect(box.y + box.height).toBeLessThan((rows[k + 1].top + rows[k + 1].bottom) / 2);
 }
@@ -386,7 +390,7 @@ test.describe('leitor de PDF', () => {
         { text: 'Rodape 1', x: 72, y: 40 },
         { text: 'esquerda um', x: 72, y: 720 }, { text: 'esquerda dois', x: 72, y: 704 },
         { text: 'esquerda tres', x: 72, y: 688 },
-        { text: 'direita um', x: 330, y: 720 }, { text: 'direita dois', x: 330, y: 704 },
+        { text: 'direita um', x: 330, y: 712 }, { text: 'direita dois', x: 330, y: 696 },
       ]] }),
       'imagem.pdf': buildFixturePdf({ pages: [[], []] }),
     });
@@ -509,8 +513,11 @@ test.describe('leitor de PDF', () => {
     const click = (x: number, y: number) => page.mouse.click(paper.x + x * scale, paper.y + (792 - y) * scale);
     await click(100, 708);
     await expect(line(page)).toHaveAttribute('data-text', 'esquerda dois');
-    await click(350, 724);
+    await click(350, 716);
     await expect(line(page)).toHaveAttribute('data-text', 'direita um');
+    // Vão entre linhas da direita, na altura de uma linha da esquerda.
+    await click(350, 707);
+    await expect(line(page)).toHaveAttribute('data-text', 'direita dois');
   });
 
   test('PDF sem texto abre sem faixa nem ritmo e navega página a página', async ({ page }) => {
@@ -544,6 +551,11 @@ test.describe('leitor de PDF', () => {
     await page.keyboard.press('PageDown');
     await expect(reader(page)).toHaveAttribute('data-unit', '1');
     await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível abrir esta página do PDF' })).toBeVisible();
+    await page.unroute(pdfRoute);
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(pdfCanvas(page)).toBeVisible();
+    await page.keyboard.press('PageUp');
+    await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[0]);
   });
 
   test('a visão ?view=pdf continua abrindo e trocando de página', async ({ page }) => {
