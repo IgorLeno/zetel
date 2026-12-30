@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { buildFixturePdf } from '../../tests/helpers/pdf-fixture';
@@ -53,7 +53,8 @@ Fim do material.
 
 async function createZetel(request: APIRequestContext, name: string, files: Record<string, string | Buffer>) {
   mkdirSync(VAULT, { recursive: true });
-  expect((await request.post('/api/vault', { data: { path: VAULT } })).ok()).toBe(true);
+  // O servidor fecha conexões ociosas: a primeira chamada do teste pode cair numa que está fechando.
+  expect((await request.post('/api/vault', { data: { path: VAULT }, maxRetries: 2 })).ok()).toBe(true);
   const created = await request.post('/api/zetels', { data: { displayName: name } });
   expect(created.status()).toBe(201);
   const { zetel } = (await created.json()) as { zetel: { id: string; slug: string } };
@@ -112,7 +113,8 @@ async function wordInLine(page: Page): Promise<number> {
 
 test.describe('leitor de Markdown', () => {
   let slug: string;
-  test.beforeAll(async ({ request }) => {
+  // Um estudo por teste: a posição guardada por um mudaria a abertura do seguinte.
+  test.beforeEach(async ({ request }) => {
     slug = (await createZetel(request, 'Leitor', { 'entalpia.md': MATERIAL })).slug;
   });
 
@@ -144,8 +146,9 @@ test.describe('leitor de Markdown', () => {
     await expect(line(page)).toHaveAttribute('data-text', /isobárico,/);
   });
 
-  test('cada linha medida cobre exatamente as suas palavras na tela', async ({ page }) => {
+  test('cada linha medida cobre exatamente as suas palavras na tela', async ({ page, request }) => {
     for (const width of [1280, 390]) {
+      const { slug } = await createZetel(request, `Leitor ${width}`, { 'entalpia.md': MATERIAL });
       await page.setViewportSize({ width, height: 800 });
       await openReader(page, slug, 'entalpia.md');
       await expect(line(page)).toBeVisible({ timeout: 60_000 });
@@ -382,7 +385,7 @@ test.describe('leitor de PDF', () => {
   let zetel: { id: string; slug: string };
   const pdfRoute = '**/api/zetels/*/files/*/pdf';
 
-  test.beforeAll(async ({ request }) => {
+  test.beforeEach(async ({ request }) => {
     zetel = await createZetel(request, 'Leitor PDF', {
       'livro.pdf': buildFixturePdf({ pages: [PDF_LINES, [], ['Terceira pagina.', 'Fim do livro.']] }),
       'branco.pdf': buildFixturePdf({ pages: [[], ['Depois do branco.']] }),
@@ -396,10 +399,11 @@ test.describe('leitor de PDF', () => {
     });
   });
 
-  test('a faixa cobre a tinta de cada linha; teclado e clique movem a leitura', async ({ page }) => {
+  test('a faixa cobre a tinta de cada linha; teclado e clique movem a leitura', async ({ page, request }) => {
     for (const width of [1280, 390]) {
+      const { slug } = await createZetel(request, `Leitor PDF ${width}`, { 'livro.pdf': buildFixturePdf({ pages: [PDF_LINES] }) });
       await page.setViewportSize({ width, height: 800 });
-      await openReader(page, zetel.slug, 'livro.pdf');
+      await openReader(page, slug, 'livro.pdf');
       await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[0], { timeout: 60_000 });
       await expect(page.getByTestId('reader-band')).toBeVisible();
       for (let k = 0; k < PDF_LINES.length; k++) {
@@ -567,6 +571,188 @@ test.describe('leitor de PDF', () => {
     await old.getByRole('button', { name: 'Próxima página' }).click();
     await old.getByRole('button', { name: 'Próxima página' }).click();
     await expect(old.locator('.textLayer')).toContainText('Terceira pagina.');
+  });
+});
+
+test.describe('guardar onde parou', () => {
+  const NOTICE = 'O material mudou; recomecei do início';
+  const FAILED = 'Não consegui guardar sua posição';
+  const patches = '**/api/zetels/*/reader/*/progress';
+
+  // `next dev` compila a rota no primeiro uso: a gravação de saída chegaria depois da leitura da página recarregada.
+  test.beforeAll(async ({ request }) => {
+    expect((await request.patch('/api/zetels/x/reader/x/progress', { data: {} })).ok()).toBe(false);
+  });
+
+  /** Progresso que o servidor guardou para o material aberto em `page`. */
+  async function stored(page: Page, request: APIRequestContext, zetelId: string) {
+    const fileId = new URL(page.url()).searchParams.get('file')!;
+    const body = await (await request.get(`/api/zetels/${zetelId}/reader/${fileId}`)).json();
+    return body.progress as { unit: string; word: number; read: Record<string, [number, number][]> } | null;
+  }
+  async function replaceSource(request: APIRequestContext, zetel: { id: string; slug: string }, filename: string, text: string) {
+    writeFileSync(join(VAULT, 'zetels', zetel.slug, 'arquivos', filename), text);
+    expect((await request.post(`/api/zetels/${zetel.id}/process`)).ok()).toBe(true);
+  }
+
+  test('recarregar volta à mesma palavra; abrir sem ler não grava; salto não conta como lido', async ({ page, request }) => {
+    test.setTimeout(180_000); // quatro aberturas do leitor e a espera dos 5 s
+    const zetel = await createZetel(request, 'Posição', { 'entalpia.md': MATERIAL });
+    await openReader(page, zetel.slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+    await expect(reader(page)).toHaveAttribute('data-line', '6');
+    const word = await attr(page, 'data-word');
+    const text = (await line(page).getAttribute('data-text'))!;
+    await page.reload(); // antes dos 5 s: quem grava é o pagehide
+    await expect(line(page)).toHaveAttribute('data-text', text, { timeout: 60_000 });
+    expect(await attr(page, 'data-word')).toBe(word);
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+
+    const first = (await stored(page, request, zetel.id))!;
+    expect(first.word).toBe(Number(word));
+    expect(first.read[first.unit]).toHaveLength(1); // seis linhas seguidas são um trecho só
+    expect(first.read[first.unit][0][0]).toBe(0);
+
+    // Abrir e sair sem ler: nada a gravar, mesmo com outra largura e depois do intervalo de 5 s.
+    let sent = 0;
+    page.on('request', (req) => { if (req.method() === 'PATCH') sent++; });
+    await page.setViewportSize({ width: 600, height: 700 });
+    await page.waitForTimeout(5500);
+    await page.reload();
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    expect(await attr(page, 'data-word')).toBe(word);
+    expect(sent).toBe(0);
+
+    // Salto muda a posição, não o que foi lido. Sair por dentro do app também grava.
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('PageDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Terceira seção');
+    const url = page.url();
+    await page.locator('.reader-bar a').first().click();
+    await expect(reader(page)).toHaveCount(0);
+    await page.goto(url);
+    await expect(line(page)).toHaveAttribute('data-text', 'Terceira seção', { timeout: 60_000 });
+    const jumped = (await stored(page, request, zetel.id))!;
+    expect(jumped.read).toEqual(first.read);
+    expect(jumped.unit).not.toBe(first.unit);
+  });
+
+  test('pausar grava na hora o que o relógio leu', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Pausa', { 'entalpia.md': MATERIAL });
+    await openReader(page, zetel.slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await expect(reader(page)).not.toHaveAttribute('data-line', '0');
+    const saved = page.waitForResponse((res) => res.request().method() === 'PATCH');
+    await page.keyboard.press('Space');
+    expect((await saved).status()).toBe(204);
+    const progress = (await stored(page, request, zetel.id))!;
+    expect(progress.word).toBe(Number(await attr(page, 'data-word')));
+    expect(progress.read[progress.unit][0][1]).toBeGreaterThan(0);
+  });
+
+  test('fonte trocada: seção que sumiu recomeça com aviso; texto encurtado fica na última linha', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Fonte trocada', { 'a.md': '# Um\n\nTexto.\n\n# Dois\n\nPalavras que vão sumir.\n' });
+    await openReader(page, zetel.slug, 'a.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Palavras que vão sumir.');
+
+    await replaceSource(request, zetel, 'a.md', '# Um\n\nTexto.\n\n# Dois\n');
+    await page.reload();
+    await expect(line(page)).toHaveAttribute('data-text', 'Dois', { timeout: 60_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'O material mudou; continuei do fim deste trecho' })).toBeVisible();
+
+    await replaceSource(request, zetel, 'a.md', '# Novo\n\nOutro texto.\n');
+    await page.reload();
+    await expect(page.getByRole('status').filter({ hasText: NOTICE })).toBeVisible({ timeout: 60_000 });
+    await expect(line(page)).toHaveAttribute('data-text', 'Novo');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+    await page.reload();
+    await expect(line(page)).toHaveAttribute('data-text', 'Outro texto.', { timeout: 60_000 });
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+  });
+
+  test('falha avisa, a leitura segue e a próxima gravação leva tudo', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Gravação falha', { 'entalpia.md': MATERIAL });
+    await page.route(patches, (route) => route.fulfill({ status: 500, body: '' }));
+    await openReader(page, zetel.slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    const before = (await line(page).boundingBox())!;
+    await page.keyboard.press('ArrowDown');
+    const notice = page.getByRole('status').filter({ hasText: FAILED });
+    await expect(notice).toBeVisible();
+    await page.keyboard.press('ArrowUp');
+    expect((await line(page).boundingBox())!.y).toBe(before.y); // o aviso não empurra o texto
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(reader(page)).toHaveAttribute('data-line', '2');
+    expect(await stored(page, request, zetel.id)).toBeNull();
+    await page.unroute(patches);
+    await expect(notice).toHaveCount(0);
+    const progress = (await stored(page, request, zetel.id))!;
+    expect(progress.word).toBe(Number(await attr(page, 'data-word')));
+    expect(progress.read[progress.unit]).toHaveLength(1);
+    expect(progress.read[progress.unit][0][0]).toBe(0);
+  });
+
+  test('gravação lenta: uma por vez, e a posição mais nova vence', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Gravação lenta', { 'entalpia.md': MATERIAL });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    let open = 0;
+    let most = 0;
+    await page.route(patches, async (route) => {
+      most = Math.max(most, ++open);
+      await held;
+      const response = await route.fetch();
+      open--; // antes de a tela receber a resposta e mandar a seguinte
+      await route.fulfill({ response });
+    });
+    await openReader(page, zetel.slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => open).toBe(1);
+    await page.keyboard.press('PageDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Terceira seção');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(5500);
+    expect(open).toBe(1);
+    release();
+    await expect.poll(async () => (await stored(page, request, zetel.id))?.word).toBe(Number(await attr(page, 'data-word')));
+    expect((await stored(page, request, zetel.id))!.unit).toBe('entalpia--terceira-secao');
+    expect(most).toBe(1);
+  });
+
+  test('PDF: volta à página; a em branco conta como lida se o relógio esperou', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Posição PDF', {
+      'livro.pdf': buildFixturePdf({ pages: [['Um.'], [], [], ['Quatro.', 'Fim.']] }),
+      'imagem.pdf': buildFixturePdf({ pages: [[], [], []] }),
+    });
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-unit', '2');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('PageDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Quatro.');
+    await page.keyboard.press('ArrowDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim.');
+    await page.reload();
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim.', { timeout: 60_000 });
+    expect((await stored(page, request, zetel.id))!.read).toEqual({ p2: [[0, 1]], p4: [[0, 0.5]] });
+
+    await openReader(page, zetel.slug, 'imagem.pdf');
+    await expect(pdfCanvas(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await page.reload();
+    await expect(reader(page)).toHaveAttribute('data-unit', '1', { timeout: 60_000 });
   });
 });
 

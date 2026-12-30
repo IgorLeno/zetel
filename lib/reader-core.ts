@@ -59,3 +59,28 @@ export function paragraphAt(lines: ReaderLine[], k: number, maxChars: number): s
   while (end < lines.length && !lines[end].para) end++;
   return lines.slice(start, end).map((l) => l.text).join(' ').slice(0, maxChars);
 }
+
+/** Trechos lidos: frações 0..1 de cada unidade, porque servidor e tela contam palavras de modo diferente. */
+export type ReadRanges = Record<string, [number, number][]>;
+
+/** Folga de arredondamento entre o fim de uma linha e o começo da seguinte. */
+const RANGE_GAP = 1e-6;
+
+export function mergeReadRanges(a: ReadRanges, b: ReadRanges): ReadRanges {
+  const out: ReadRanges = {};
+  for (const unit of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const merged: [number, number][] = [];
+    for (const [start, end] of [...(a[unit] ?? []), ...(b[unit] ?? [])].sort((x, y) => x[0] - y[0])) {
+      const last = merged.at(-1);
+      if (last && start <= last[1] + RANGE_GAP) last[1] = Math.max(last[1], end);
+      else merged.push([start, end]);
+    }
+    out[unit] = merged;
+  }
+  return out;
+}
+
+/** Fração lida de `unit`; `ranges` precisa vir de `mergeReadRanges`. */
+export function coverage(ranges: ReadRanges, unit: string): number {
+  return (ranges[unit] ?? []).reduce((sum, [start, end]) => sum + end - start, 0);
+}

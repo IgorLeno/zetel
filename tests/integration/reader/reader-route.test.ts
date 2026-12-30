@@ -107,6 +107,7 @@ describe('rotas do leitor', () => {
     expect(await res.json()).toEqual({
       failure: 'no_text',
       file: { id, filename: 'scan.pdf', kind: 'pdf', pageCount: 2 },
+      progress: null,
     });
   });
 

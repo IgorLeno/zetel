@@ -218,6 +218,17 @@
   animation: reader-wait .2s .4s both;
 }
 @keyframes reader-wait { from { opacity: 0; } }
+/* Sobre o texto, sem empurrá-lo nem tomar cliques: aparecer e sumir não mexe na leitura. */
+.reader-toast { position: absolute; bottom: 16px; left: 16px; right: 16px; z-index: 1; display: flex; justify-content: center; pointer-events: none; }
+.reader-toast p {
+  padding: 8px 16px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}
 .reader-notice { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--text-2); }
 .reader-notice p { max-width: 46ch; }
 

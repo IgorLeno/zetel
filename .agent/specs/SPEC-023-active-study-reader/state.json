@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 31,
+  "revision": 38,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -62,10 +62,15 @@
     {
       "id": "005",
       "title": "Guardar onde parou",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "004"
-      ]
+      ],
+      "execution_profile": "FULL",
+      "profile_justification": "Migration nova com tabelas de progresso e respostas; rota de escrita.",
+      "reviews_requested": 2,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "006",
@@ -135,24 +140,24 @@
     }
   ],
   "session": {
-    "id": "task-004-20261230",
+    "id": "task-005-20261230",
     "agent": "claude-code",
-    "task_id": "004",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-30T13:38:20.785Z",
-    "execution_profile": "STANDARD",
-    "profile_justification": "Visao de PDF sobre rota e leitor ja revisados, com E2E offline; sem banco nem rota nova.",
-    "reviews_requested": 1,
-    "validating_at": "2026-12-30T14:26:33.915Z",
+    "task_id": "005",
+    "status": "DONE",
+    "started_at": "2026-12-30T14:58:08.669Z",
+    "execution_profile": "FULL",
+    "profile_justification": "Migration nova com tabelas de progresso e respostas; rota de escrita.",
+    "reviews_requested": 2,
+    "validating_at": "2026-12-30T15:40:51.903Z",
     "validation_result": "PASS",
-    "fixed_point": "4cdef8e59f5a448b0d2393231435da92fe7217db05e54d9458e428ba300c943c",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/004-aggregate.json",
-    "aggregated_at": "2026-12-30T14:44:21.389Z",
+    "fixed_point": "07beb8b66fb7edae7eace7766c2b6d670dd83e69a76dbd4482ccb7caefc2c9ca",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/005-aggregate.json",
+    "aggregated_at": "2026-12-30T16:29:41.920Z",
     "review_result": {
-      "engineering-quality": "PASS"
+      "engineering-quality": "PASS",
+      "spec-compliance": "PASS"
     },
-    "reviewing_at": "2026-12-30T14:35:10.378Z",
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/004-validation.json",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/005-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -161,11 +166,8 @@
           "exec",
           "vitest",
           "run",
-          "tests/unit/ui",
-          "tests/unit/design-system",
           "tests/unit/reader",
-          "tests/integration/reader",
-          "tests/unit/pdf"
+          "tests/integration/reader"
         ]
       },
       {
@@ -176,10 +178,10 @@
         ]
       },
       {
-        "category": "typecheck",
+        "category": "build",
         "argv": [
           "pnpm",
-          "typecheck"
+          "build"
         ]
       },
       {
@@ -187,6 +189,20 @@
         "argv": [
           "pnpm",
           "test:ci"
+        ]
+      },
+      {
+        "category": "coverage",
+        "argv": [
+          "pnpm",
+          "test:coverage"
+        ]
+      },
+      {
+        "category": "typecheck",
+        "argv": [
+          "pnpm",
+          "typecheck"
         ]
       },
       {
@@ -198,12 +214,10 @@
         ]
       }
     ],
-    "done_at": "2026-12-30T14:44:22.111Z",
+    "reviewing_at": "2026-12-30T16:25:11.097Z",
+    "done_at": "2026-12-30T16:29:42.758Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-30T14:44:24.630Z",
-    "delivery_commit": "5ae0f3048c35123f3366493647ba6bc3d58b363a",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/004-pdf-reader-5ae0f30.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

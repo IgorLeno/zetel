@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "spec_id": "SPEC-023-active-study-reader",
+  "task_id": "005",
+  "fixed_point": "07beb8b66fb7edae7eace7766c2b6d670dd83e69a76dbd4482ccb7caefc2c9ca",
+  "generated_at": "2026-12-30T16:29:41.920Z",
+  "reviews_requested": 2,
+  "axes": [
+    "engineering-quality",
+    "spec-compliance"
+  ],
+  "report_paths": [
+    ".agent/specs/SPEC-023-active-study-reader/reviews/005-engineering-quality.md",
+    ".agent/specs/SPEC-023-active-study-reader/reviews/005-spec-compliance.md"
+  ],
+  "report_hashes": {
+    ".agent/specs/SPEC-023-active-study-reader/reviews/005-engineering-quality.md": "abdcbc432e6235c7b05379f19a2464eda6efd9883d00c3e7cba7b671c72ba5ba",
+    ".agent/specs/SPEC-023-active-study-reader/reviews/005-spec-compliance.md": "51f60060a29a0c9f9f56bc2bf513a8c134627eae17e009075f672f5e057e30a2"
+  },
+  "reviewers": [
+    "claude-subagent-reviewer",
+    "claude-subagent-reviewer"
+  ],
+  "review_run_ids": [
+    "eq-9b67e24e-bdca-4e5c-8481-0bc722bffb14",
+    "spec-005-20261230T162659Z"
+  ],
+  "package_ids": [
+    "pkg_a9fd2c17bc4aa402ef51c1c6",
+    "pkg_f45d70b0c41fd7b60f9ddbae"
+  ],
+  "findings_by_severity": {
+    "BLOCKING": 0,
+    "MAJOR": 0,
+    "MINOR": 5,
+    "NIT": 3
+  },
+  "findings_by_status": {
+    "OPEN": 8,
+    "RESOLVED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "findings": [
+    {
+      "axis": "engineering-quality",
+      "id": "F001",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Um trecho recusado com 400 impede todas as gravações seguintes até recarregar",
+      "evidence": "Em qualquer falha os trechos ficam em `sent` e voltam em toda gravação. A rota recusa o corpo inteiro se uma unidade de `read` não existe mais. Reproduzido com o hook real no Chromium e um fetch simulado com a mesma regra: a unidade a some com um trecho pendente, a leitura passa para b e depois c, ambas válidas, e as cinco gravações deram 400, inclusive a de pagehide; nada foi guardado. Precisa que a fonte aberta seja editada e reprocessada em outra aba; o aviso de falha aparece e recarregar resolve, por isso não bloqueia. O que se leu desde então se perde.",
+      "recommendation": "Em resposta 400, descartar `sent` (repetir o mesmo corpo não adianta) e manter a repetição só para falha de rede e 5xx. Cobrir com um caso: 400 em uma unidade, avançar para outra válida, 204.",
+      "location": {
+        "file": "components/reader/hooks/useReadingProgress.ts",
+        "line": 62,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F002",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Os testes de pausa e de saída por dentro do app passam sem essas gravações",
+      "evidence": "Por leitura, sem mutação executada. O teste de pausa aceita qualquer PATCH dentro do prazo padrão; sem o efeito de `playing`, o intervalo de 5 s mandaria a mesma posição e o teste passaria. No teste de sair pelo link, cada PageDown já grava pela troca de unidade, então a gravação do unmount não tem nada próprio para levar. O hook não tem teste isolado.",
+      "recommendation": "Na pausa, exigir a resposta em bem menos de 5 s, contando que o intervalo não tenha disparado. Na saída, apertar ArrowDown logo antes de clicar no link e conferir a palavra guardada.",
+      "location": {
+        "file": "e2e/curator/reader.spec.ts",
+        "line": 647,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F003",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "Voltar à posição já guardada com outra gravação em voo não agenda a correção",
+      "evidence": "Com a em `stored` e b em voo, voltar para a sai no teste `place === s.stored` antes de marcar `again`. Se o leitor fecha antes da resposta, o servidor fica em b. Reproduzido no hook com resposta de 100 ms: guardado [b,0], esperado [a,0]. Com a tela aberta, o intervalo seguinte corrige. A janela é a duração de um PATCH local.",
+      "recommendation": "Só tratar como igual quando não há gravação em voo: `!s.sending && place === s.stored && !all.length`.",
+      "location": {
+        "file": "components/reader/hooks/useReadingProgress.ts",
+        "line": 36,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F004",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "O JSON guardado não tem teto nem limpeza de unidades antigas",
+      "evidence": "MAX_RANGES limita cada pedido, não o total somado, e `request.json()` lê o corpo sem limite de tamanho. O cliente normal fica limitado pelas linhas de cada unidade. Seções que somem ao reprocessar continuam em `read`, e as frações antigas de uma seção reescrita com o mesmo anchor contam para o texto novo.",
+      "recommendation": "Aceitável no uso local. Antes de usar `coverage` em decisão de estudo, descartar unidades inexistentes na gravação e decidir o que fazer com texto alterado.",
+      "location": {
+        "file": "lib/study-progress-service.ts",
+        "line": 43,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "spec-compliance",
+      "id": "F001",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Unidade de outro Markdown do mesmo Zetel é aceita em vez de 400",
+      "evidence": "A rota confere a seção só por zetel_id + anchor (`SELECT 1 FROM zetel_pages WHERE zetel_id = ? AND anchor = ?`), sem o arquivo; o brief pede 400 para unidade inexistente. Alcance: só cliente forjado ou defeituoso; na próxima abertura aparece o aviso de material mudado. Marcado com `shortcut:`.",
+      "recommendation": "Aceitar e registrar no handoff, ou conferir contra as unidades do arquivo.",
+      "location": {
+        "file": "app/api/zetels/[id]/reader/[fileId]/progress/route.ts",
+        "line": 24,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "spec-compliance",
+      "id": "F002",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Fonte alterada sem sumir a unidade não abre no começo nem avisa",
+      "evidence": "openingPosition só recomeça quando `unit` não existe; se o texto mudou e a palavra ainda existe (ou o anchor posicional `pagina-N` foi reaproveitado), abre na posição antiga sem aviso. Cumpre o passo 3 do brief (\"posição com unidade inexistente\"), mas é mais estreito que o critério \"Fonte alterada abre no começo com aviso\" e o Review Focus 4; o schema fixado não tem hash para detectar.",
+      "recommendation": "Levar ao dono: aceitar a leitura do passo 3 ou abrir tarefa com coluna de hash.",
+      "location": {
+        "file": "components/reader/StudyReader.tsx",
+        "line": 59,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "spec-compliance",
+      "id": "F003",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "Aviso não previsto quando a palavra guardada deixou de existir",
+      "evidence": "\"O material mudou; continuei do fim deste trecho\" não está no brief nem no design. É pequeno, verdadeiro onde o texto do brief seria falso, e coberto por E2E.",
+      "recommendation": "Confirmar o texto com o dono; manter.",
+      "location": {
+        "file": "components/reader/StudyReader.tsx",
+        "line": 383,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "spec-compliance",
+      "id": "F004",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Voltar de unidade com ↑ grava palavra 0 antes de medir as linhas",
+      "evidence": "Com pos.word = Infinity e a unidade nova ainda sem linhas, `word` vale 0; o efeito de troca de unidade grava {unidade nova, 0}. A posição certa (última linha) só vai na próxima pausa, tique de 5 s ou pagehide; uma falha ou recarga antes disso deixa o começo da página. Análise por leitura, não reproduzido.",
+      "recommendation": "Passar `unit: null` (ou adiar a gravação) enquanto pos.word não for finito e não houver linhas.",
+      "location": {
+        "file": "components/reader/StudyReader.tsx",
+        "line": 180,
+        "not_applicable_reason": null
+      }
+    }
+  ],
+  "blocking_findings": 0,
+  "result": "PASS"
+}

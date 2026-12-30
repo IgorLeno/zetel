@@ -1,14 +1,18 @@
 ---
 id: "005"
 title: "Guardar onde parou"
-status: DRAFT
+status: DONE
 blocked_by: ["004"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: FULL
+profile_justification: "Migration nova com tabelas de progresso e respostas; rota de escrita."
+validation: PASS
+validated_at: "2026-12-30T16:25:11.097Z"
 ---
 
 ## Objetivo

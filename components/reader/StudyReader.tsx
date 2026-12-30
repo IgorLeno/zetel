@@ -6,9 +6,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { bandLines, lineAtWord, scrollPlacement } from '@/lib/reader-core';
 import type { ReaderSourceFailure, ReaderUnit } from '@/lib/reader-source';
+import type { ReadingProgress } from '@/lib/study-progress-service';
 import { READER_PREFS, readUiPref, writeUiPref, type ReaderPrefs } from '@/lib/ui-prefs';
 import type { ReaderLine } from '@/types/study-reader';
 import { useReadingClock } from './hooks/useReadingClock';
+import { useReadingProgress } from './hooks/useReadingProgress';
 import { MarkdownText } from './MarkdownText';
 import { ReaderBar } from './ReaderBar';
 import './reader.css';
@@ -21,6 +23,7 @@ interface Source {
   units: Omit<ReaderUnit, 'contentText'>[];
   /** PDF só de imagens: abre para ver as páginas, sem faixa nem ritmo. */
   noText?: boolean;
+  progress: ReadingProgress | null;
 }
 
 type Load =
@@ -48,6 +51,15 @@ interface Position {
   /** Índice da palavra na unidade; `Infinity` = última linha. */
   word: number;
   kind: 'step' | 'jump';
+  /** Abertura em que a unidade guardada não existe mais. */
+  restarted?: boolean;
+}
+
+/** Posição guardada; sem ela, ou se a unidade sumiu, o começo. */
+function openingPosition({ units, progress }: Source): Position {
+  const unit = units.findIndex((u) => u.unit === progress?.unit);
+  if (progress && unit >= 0) return { unit, word: progress.word, kind: 'jump' };
+  return { unit: 0, word: 0, kind: 'jump', restarted: progress !== null };
 }
 
 async function fetchSource(url: string): Promise<Load> {
@@ -60,7 +72,7 @@ async function fetchSource(url: string): Promise<Load> {
       const units = Array.from({ length: data.file.pageCount as number }, (_, i) => ({
         unit: `p${i + 1}`, label: `Página ${i + 1}`, pageIndex: null, pageNumber: i + 1,
       }));
-      return { status: 'ready', source: { file: data.file, units, noText: true } };
+      return { status: 'ready', source: { file: data.file, units, noText: true, progress: data.progress } };
     }
     if (res.status === 409 && data?.failure) return { status: 'unavailable', failure: data.failure };
     return { status: 'error', message: data?.error ?? 'Não foi possível abrir este material.' };
@@ -91,15 +103,23 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   const placed = useRef<{ pos: Position | null; top: number; linesSinceScroll: number; blankUnit: number | null }>(
     { pos: null, top: 0, linesSinceScroll: 0, blankUnit: null });
 
-  const reload = useCallback(async () => {
+  const url = `/api/zetels/${zetelId}/reader/${fileId}`;
+  const show = useCallback((next: Load) => {
+    if (next.status === 'ready') setPos(openingPosition(next.source));
+    setLoad(next);
+  }, []);
+  async function reload() {
     setLoad({ status: 'loading' });
-    setLoad(await fetchSource(`/api/zetels/${zetelId}/reader/${fileId}`));
-  }, [zetelId, fileId]);
+    show(await fetchSource(url));
+  }
 
   useEffect(() => {
+    let live = true;
     setPrefs(readUiPref(READER_PREFS));
-    void reload();
-  }, [reload]);
+    // Uma resposta atrasada devolveria a leitura à posição de abertura.
+    void fetchSource(url).then((next) => { if (live) show(next); });
+    return () => { live = false; };
+  }, [url, show]);
 
   async function processNow() {
     setProcessing(true);
@@ -142,12 +162,24 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   const k = lineAtWord(lines, pos.word);
   const line = lines[k] as ReaderLine | undefined;
   const word = line ? Math.min(pos.word, line.wordStart + line.words - 1) : 0;
+  const lastLine = lines.at(-1);
+  const wordCount = lastLine ? lastLine.wordStart + lastLine.words : 0;
+  // Só a posição guardada pode apontar para uma palavra que não existe: a fonte encolheu.
+  const shrunk = line !== undefined && Number.isFinite(pos.word) && pos.word >= wordCount;
   const band = bandLines(lines.length, k, prefs.band)
     // No PDF, a linha vizinha pode estar em outra coluna ou no rodapé: a faixa cobriria a página inteira.
     .filter((j) => !isPdf || Math.abs(lines[j].box.top - lines[k].box.top) <= 4 * Math.abs(j - k) * lines[k].box.height)
     .map((j) => lines[j].box);
   const bandTop = Math.min(...band.map((b) => b.top));
   const bandBottom = Math.max(...band.map((b) => b.top + b.height));
+
+  const { failed: saveFailed, markRead } = useReadingProgress({
+    url: `${url}/progress`,
+    unit: units[pos.unit]?.unit ?? null,
+    // A palavra guardada, e não a da linha: abrir e fechar não muda a posição salva.
+    word: Number.isFinite(pos.word) ? pos.word : word,
+    playing,
+  });
 
   function openUnit(unit: number, at: number) {
     if (!units[unit]) return;
@@ -156,6 +188,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
 
   function moveLine(dir: 1 | -1) {
     if (!current) return; // página carregando: sem linhas ainda, a seta pularia a página inteira
+    if (line && dir > 0) markRead(line.wordStart / wordCount, (line.wordStart + line.words) / wordCount);
     const next = lines[k + dir];
     if (next) setPos({ unit: pos.unit, word: next.wordStart, kind: 'step' });
     else openUnit(pos.unit + dir, dir > 0 ? 0 : Infinity);
@@ -198,8 +231,9 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     // Unidade ainda sem medida está carregando: a espera da página vazia não começa.
     lines, k, playing: playing && current !== null, wpm: prefs.wpm,
     onLineRead: () => {
+      if (!line) markRead(0, 1);
+      moveLine(1);
       if (k + 1 >= lines.length && !units[pos.unit + 1]) pause();
-      else moveLine(1);
     },
   });
 
@@ -344,6 +378,10 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   }
 
   const unit = units[pos.unit];
+  const notice = saveFailed ? 'Não consegui guardar sua posição'
+    : pos.restarted ? 'O material mudou; recomecei do início'
+    : shrunk ? 'O material mudou; continuei do fim deste trecho'
+    : null;
   return (
     <section
       ref={rootRef}
@@ -403,6 +441,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
           )}
         </div>
       </div>
+      <div className="reader-toast" role="status">{notice && <p>{notice}</p>}</div>
     </section>
   );
 }

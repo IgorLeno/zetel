@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { isPdfFilename } from '@/lib/pdf-service';
 import { openReader, readerNotFound } from '@/lib/reader-http';
 import { loadReaderSource } from '@/lib/reader-source';
+import { getProgress } from '@/lib/study-progress-service';
 
 export const runtime = 'nodejs';
 
@@ -32,6 +33,8 @@ export async function GET(_request: Request, ctx: Ctx) {
           kind: isPdfFilename(file.filename) ? 'pdf' : 'markdown',
           pageCount: file.page_count,
         },
+        // PDF sem texto abre mesmo assim, página a página.
+        progress: getProgress(db, fileId),
       },
       { status: 409 },
     );
@@ -49,5 +52,6 @@ export async function GET(_request: Request, ctx: Ctx) {
       pageNumber,
       html,
     })),
+    progress: getProgress(db, fileId),
   });
 }
