@@ -1,14 +1,14 @@
 ---
 id: "006"
 title: "Formato e validação do roteiro"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["005"]
 writer: null
 reviewer: null
-commit: null
+commit: d4f4a93
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/006-study-script-d4f4a93.md
 execution_profile: STANDARD
 profile_justification: "Leitura e validacao de JSON do vault, sem banco nem servir arquivos; perfil planejado."
 validation: PASS

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 47,
+  "revision": 48,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -75,7 +75,7 @@
     {
       "id": "006",
       "title": "Formato e validação do roteiro",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "005"
       ],
@@ -148,7 +148,7 @@
     "id": "task-006-20261230",
     "agent": "claude-code",
     "task_id": "006",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-30T16:34:19.224Z",
     "execution_profile": "STANDARD",
     "profile_justification": "Leitura e validacao de JSON do vault, sem banco nem servir arquivos; perfil planejado.",
@@ -202,7 +202,10 @@
     ],
     "done_at": "2026-12-30T17:02:35.238Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-30T17:02:37.586Z",
+    "delivery_commit": "d4f4a93c10a378eeb111b0a8a49e4545e0058ef1",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/006-study-script-d4f4a93.md"
   },
   "approval": {
     "spec": true,
