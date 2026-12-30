@@ -1,14 +1,14 @@
 ---
 id: "008"
 title: "Respostas e avaliação no servidor"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["007"]
 writer: null
 reviewer: null
-commit: null
+commit: a3f5805
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/008-answers-a3f5805.md
 execution_profile: STANDARD
 profile_justification: "Avaliacao e gravacao em tabela que ja existe, sem migration; perfil planejado."
 validation: PASS

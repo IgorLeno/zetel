@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 61,
+  "revision": 62,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -101,7 +101,7 @@
     {
       "id": "008",
       "title": "Respostas e avaliação no servidor",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "007"
       ],
@@ -158,7 +158,7 @@
     "id": "task-008-20261230",
     "agent": "claude-code",
     "task_id": "008",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-30T17:50:58.947Z",
     "execution_profile": "STANDARD",
     "profile_justification": "Avaliacao e gravacao em tabela que ja existe, sem migration; perfil planejado.",
@@ -210,7 +210,10 @@
     ],
     "done_at": "2026-12-30T18:02:59.063Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-30T18:03:01.570Z",
+    "delivery_commit": "a3f58058579f9e4fdefb5f0920761bc450dddd83",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/008-answers-a3f5805.md"
   },
   "approval": {
     "spec": true,
