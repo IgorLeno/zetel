@@ -15,6 +15,16 @@ describe('groupWords', () => {
     expect(groupWords([word('a', 0), word('b', 6)])).toHaveLength(2);
   });
 
+  it('alturas diferentes na mesma linha: metade da menor basta', () => {
+    const tall = word('x', 0, { box: box(0, 0, 20) });
+    const small = (top: number) => word('2', top, { box: box(top, 12, 6) });
+    const [line, ...rest] = groupWords([tall, small(17)]); // sobrepõe 3 de 6
+    expect(rest).toEqual([]);
+    expect(line).toMatchObject({ text: 'x 2', box: { top: 0, height: 23 } });
+    expect(groupWords([small(17), tall])).toHaveLength(1);
+    expect(groupWords([tall, small(18)])).toHaveLength(2); // sobrepõe 2 de 6
+  });
+
   it('separa blocos, abre parágrafo por bloco e acumula wordStart', () => {
     const lines = groupWords([
       word('a', 0), word('b', 0), word('c', 0),
@@ -48,6 +58,17 @@ describe('groupPdfItems', () => {
     expect(lines.map((l) => [l.text, l.words, l.wordStart])).toEqual([['Olá mundo bom', 3, 0], ['fim', 1, 3]]);
     expect(lines[0].box).toEqual(box(0));
     expect(groupPdfItems([])).toEqual([]);
+  });
+
+  it('palavra partida em vários itens conta uma vez', () => {
+    const lines = groupPdfItems([
+      item('A en', 0, { hasEOL: false }),
+      item('tro', 0, { hasEOL: false, box: box(0, 10) }),
+      item('pia cresce', 0, { box: box(0, 20) }),
+      item('fim', 12),
+    ]);
+    expect(lines.map((l) => [l.text, l.words, l.wordStart])).toEqual([['A entropia cresce', 3, 0], ['fim', 1, 3]]);
+    expect(lines[0].box).toEqual(box(0, 0, 10, 30));
   });
 
   it('abre parágrafo na primeira linha, no salto vertical e no recuo', () => {

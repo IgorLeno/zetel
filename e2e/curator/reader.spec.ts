@@ -1,8 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { buildFixturePdf } from '../../tests/helpers/pdf-fixture';
 
-/** Leitor de Markdown com faixa (SPEC-023 tarefa 003). Mesmo servidor offline do curador. */
+/** Leitor com faixa, Markdown e PDF (SPEC-023 tarefas 003 e 004). Mesmo servidor offline do curador. */
 const VAULT = join(process.env.ZETEL_E2E_CURATOR_ROOT!, 'vault');
 
 const MATERIAL = `# Entalpia e calor
@@ -50,15 +51,16 @@ Texto curto da segunda seção.
 Fim do material.
 `;
 
-async function createZetel(request: APIRequestContext, name: string, files: Record<string, string>) {
+async function createZetel(request: APIRequestContext, name: string, files: Record<string, string | Buffer>) {
   mkdirSync(VAULT, { recursive: true });
   expect((await request.post('/api/vault', { data: { path: VAULT } })).ok()).toBe(true);
   const created = await request.post('/api/zetels', { data: { displayName: name } });
   expect(created.status()).toBe(201);
   const { zetel } = (await created.json()) as { zetel: { id: string; slug: string } };
-  for (const [filename, text] of Object.entries(files)) {
+  for (const [filename, data] of Object.entries(files)) {
+    const mimeType = filename.endsWith('.pdf') ? 'application/pdf' : 'text/markdown';
     const res = await request.post(`/api/zetels/${zetel.id}/files`, {
-      multipart: { file: { name: filename, mimeType: 'text/markdown', buffer: Buffer.from(text) } },
+      multipart: { file: { name: filename, mimeType, buffer: Buffer.from(data) } },
     });
     expect(res.status()).toBe(201);
   }
@@ -325,6 +327,234 @@ test.describe('leitor de Markdown', () => {
     await expect(line(page)).toHaveAttribute('data-text', 'Valores comuns');
     expect(page.url()).toBe(url);
     expect(context.pages()).toHaveLength(1);
+  });
+});
+
+const PDF_LINES = [
+  'A entalpia soma a energia interna ao produto',
+  'da pressao pelo volume, e por isso aparece',
+  'sempre que um processo segue isobarico.',
+  'Gaveta, papel, jogo e quadro tem descendentes.',
+  'O calor trocado iguala a variacao de entalpia.',
+  'Fim da primeira pagina.',
+];
+const pdfCanvas = (page: Page) => page.getByTestId('reader-pdf').locator('canvas');
+/** NaN no instante em que o canvas é trocado: `expect.poll` tenta de novo. */
+const paperWidth = async (page: Page) => (await pdfCanvas(page).boundingBox())?.width ?? NaN;
+
+/** Faixas de tinta do canvas, de cima para baixo, em pixels da tela: não usa nada do leitor. */
+function inkRows(page: Page) {
+  return pdfCanvas(page).evaluate((el) => {
+    const canvas = el as HTMLCanvasElement;
+    const rect = canvas.getBoundingClientRect();
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    const rows: { top: number; bottom: number }[] = [];
+    let inside = false;
+    for (let y = 0; y < canvas.height; y++) {
+      let ink = false;
+      for (let x = 0; x < canvas.width && !ink; x++) ink = data[(y * canvas.width + x) * 4] < 128;
+      const at = (row: number) => rect.top + (row * rect.height) / canvas.height;
+      if (ink && !inside) rows.push({ top: at(y), bottom: 0 });
+      if (ink) rows.at(-1)!.bottom = at(y + 1);
+      inside = ink;
+    }
+    return rows;
+  });
+}
+
+/** A linha marcada cobre a tinta da linha `k` e nenhuma outra. */
+async function expectOnInk(page: Page, k: number) {
+  const rows = await inkRows(page);
+  expect(rows).toHaveLength(PDF_LINES.length);
+  const box = (await line(page).boundingBox())!;
+  expect(box.y).toBeLessThanOrEqual(rows[k].top);
+  expect(box.y + box.height).toBeGreaterThanOrEqual(rows[k].bottom);
+  if (k > 0) expect(box.y).toBeGreaterThan((rows[k - 1].top + rows[k - 1].bottom) / 2);
+  if (rows[k + 1]) expect(box.y + box.height).toBeLessThan((rows[k + 1].top + rows[k + 1].bottom) / 2);
+}
+
+test.describe('leitor de PDF', () => {
+  test.use({ deviceScaleFactor: 2 });
+  let zetel: { id: string; slug: string };
+  const pdfRoute = '**/api/zetels/*/files/*/pdf';
+
+  test.beforeAll(async ({ request }) => {
+    zetel = await createZetel(request, 'Leitor PDF', {
+      'livro.pdf': buildFixturePdf({ pages: [PDF_LINES, [], ['Terceira pagina.', 'Fim do livro.']] }),
+      'branco.pdf': buildFixturePdf({ pages: [[], ['Depois do branco.']] }),
+      'colunas.pdf': buildFixturePdf({ pages: [[
+        { text: 'Rodape 1', x: 72, y: 40 },
+        { text: 'esquerda um', x: 72, y: 720 }, { text: 'esquerda dois', x: 72, y: 704 },
+        { text: 'esquerda tres', x: 72, y: 688 },
+        { text: 'direita um', x: 330, y: 720 }, { text: 'direita dois', x: 330, y: 704 },
+      ]] }),
+      'imagem.pdf': buildFixturePdf({ pages: [[], []] }),
+    });
+  });
+
+  test('a faixa cobre a tinta de cada linha; teclado e clique movem a leitura', async ({ page }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openReader(page, zetel.slug, 'livro.pdf');
+      await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[0], { timeout: 60_000 });
+      await expect(page.getByTestId('reader-band')).toBeVisible();
+      for (let k = 0; k < PDF_LINES.length; k++) {
+        await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[k]);
+        await expectOnInk(page, k);
+        if (k < PDF_LINES.length - 1) await page.keyboard.press('ArrowDown');
+      }
+      const target = (await inkRows(page))[2];
+      const paper = (await pdfCanvas(page).boundingBox())!;
+      await page.mouse.click(paper.x + paper.width / 2, (target.top + target.bottom) / 2);
+      await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[2]);
+      expect(paper.width).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('zoom e largura nova mantêm a palavra, a altura na tela e a nitidez', async ({ page }) => {
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await expect(reader(page)).toHaveAttribute('data-line', '3');
+    const word = await attr(page, 'data-word');
+    expect(Number(word)).toBeGreaterThan(0);
+
+    const settled = async (width: number) => {
+      await expect.poll(async () => Math.round((await paperWidth(page)) / 4)).toBe(Math.round(width / 4));
+      expect(await attr(page, 'data-word')).toBe(word);
+      await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[3]);
+      await expectOnInk(page, 3);
+      const density = await pdfCanvas(page).evaluate((el) => (el as HTMLCanvasElement).width / el.getBoundingClientRect().width);
+      expect(density).toBeCloseTo(2, 1);
+    };
+    const base = (await pdfCanvas(page).boundingBox())!.width;
+    await settled(base);
+    const before = (await line(page).boundingBox())!;
+    for (let i = 0; i < 10; i++) await page.keyboard.press(']');
+    await settled(base * 2);
+    const after = (await line(page).boundingBox())!;
+    expect(Math.abs(after.y - before.y)).toBeLessThan(12);
+    for (let i = 0; i < 13; i++) await page.keyboard.press('[');
+    await settled(base * 0.7);
+    await page.setViewportSize({ width: 390, height: 700 });
+    await expect.poll(() => paperWidth(page)).toBeLessThan(base * 0.5);
+    await expectOnInk(page, 3);
+    expect(await attr(page, 'data-word')).toBe(word);
+    // Página mais larga que a tela: a linha começa à vista.
+    for (let i = 0; i < 13; i++) await page.keyboard.press(']');
+    await expect.poll(() => paperWidth(page)).toBeGreaterThan(600);
+    await page.keyboard.press('ArrowDown');
+    await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[4]);
+    await expectOnInk(page, 4);
+    const paper = (await pdfCanvas(page).boundingBox())!;
+    const textLeft = paper.x + (72 / 612) * paper.width;
+    expect(textLeft).toBeGreaterThanOrEqual(0);
+    expect(textLeft).toBeLessThan(100);
+  });
+
+  test('página em branco no meio espera e segue; virar rápido mostra a página certa', async ({ page }) => {
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('PageDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Terceira pagina.');
+    await expect.poll(async () => (await inkRows(page)).length).toBe(2);
+    await page.keyboard.press('PageUp');
+    await expect.poll(async () => (await inkRows(page)).length).toBe(0);
+    await expect(line(page)).toHaveCount(0);
+    await page.keyboard.press('PageUp');
+    await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[0]);
+
+    for (let k = 1; k < PDF_LINES.length; k++) await page.keyboard.press('ArrowDown');
+    await expect(line(page)).toHaveAttribute('data-text', PDF_LINES.at(-1)!);
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await expect(reader(page)).toHaveAttribute('data-unit', '2');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim do livro.');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+  });
+
+  test('a espera da página vazia só conta depois que ela carrega', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(pdfRoute, async (route) => { await held; await route.continue(); });
+    await openReader(page, zetel.slug, 'branco.pdf');
+    await expect(page.getByText('Abrindo a página…')).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    await page.keyboard.press('ArrowDown'); // sem linhas ainda: não pula a página
+    await page.waitForTimeout(5000); // mais que os 4 s da página vazia
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    release();
+    await expect(pdfCanvas(page)).toBeVisible();
+    const loaded = Date.now();
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    expect(Date.now() - loaded).toBeGreaterThan(3000);
+    await expect(line(page)).toHaveAttribute('data-text', 'Depois do branco.');
+  });
+
+  test('colunas e rodapé: a faixa não atravessa a página e o clique acha a coluna', async ({ page }) => {
+    await openReader(page, zetel.slug, 'colunas.pdf');
+    await expect(line(page)).toHaveAttribute('data-text', 'Rodape 1', { timeout: 60_000 });
+    const band = page.getByTestId('reader-band');
+    const texts = ['Rodape 1', 'esquerda um', 'esquerda dois', 'esquerda tres', 'direita um', 'direita dois'];
+    for (const text of texts) {
+      await expect(line(page)).toHaveAttribute('data-text', text);
+      expect((await band.boundingBox())!.height).toBeLessThan(100);
+      if (text !== texts.at(-1)) await page.keyboard.press('ArrowDown');
+    }
+    const paper = (await pdfCanvas(page).boundingBox())!;
+    const scale = paper.width / 612;
+    const click = (x: number, y: number) => page.mouse.click(paper.x + x * scale, paper.y + (792 - y) * scale);
+    await click(100, 708);
+    await expect(line(page)).toHaveAttribute('data-text', 'esquerda dois');
+    await click(350, 724);
+    await expect(line(page)).toHaveAttribute('data-text', 'direita um');
+  });
+
+  test('PDF sem texto abre sem faixa nem ritmo e navega página a página', async ({ page }) => {
+    await openReader(page, zetel.slug, 'imagem.pdf');
+    await expect(page.getByText('Este PDF não tem texto; a leitura guiada não funciona nele')).toBeVisible({ timeout: 60_000 });
+    await expect(pdfCanvas(page)).toBeVisible();
+    await expect(page.getByTestId('reader-band')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Ler', exact: true })).toBeDisabled();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('+');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+    await expect(page.getByText('200 ppm')).toBeVisible();
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await expect(page.getByRole('button', { name: 'Próxima página' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Página anterior' }).click();
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+  });
+
+  test('PDF que não carrega mostra o erro e pausa', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(pdfRoute, async (route) => { await held; await route.fulfill({ status: 500, body: '' }); });
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await expect(reader(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+    release();
+    await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível abrir esta página do PDF' })).toBeVisible();
+    await expect(reader(page)).toHaveAttribute('data-playing', 'false');
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível abrir esta página do PDF' })).toBeVisible();
+  });
+
+  test('a visão ?view=pdf continua abrindo e trocando de página', async ({ page }) => {
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await page.goto(page.url().replace('view=leitor', 'view=pdf'));
+    const old = page.getByRole('region', { name: 'Leitor PDF: livro.pdf' });
+    await expect(old.getByText('de 3')).toBeVisible({ timeout: 60_000 });
+    await expect(old.locator('.textLayer')).toContainText(PDF_LINES[0]);
+    await old.getByRole('button', { name: 'Próxima página' }).click();
+    await old.getByRole('button', { name: 'Próxima página' }).click();
+    await expect(old.locator('.textLayer')).toContainText('Terceira pagina.');
   });
 });
 

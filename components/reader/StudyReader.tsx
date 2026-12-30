@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { bandLines, lineAtWord, scrollPlacement } from '@/lib/reader-core';
@@ -12,9 +13,14 @@ import { MarkdownText } from './MarkdownText';
 import { ReaderBar } from './ReaderBar';
 import './reader.css';
 
+// Só no cliente: no servidor, `pdfjs-dist` é o build do Node (como em `PdfStudyView`).
+const PdfText = dynamic(() => import('./PdfText').then((m) => m.PdfText), { ssr: false });
+
 interface Source {
   file: { filename: string; kind: 'pdf' | 'markdown' };
   units: Omit<ReaderUnit, 'contentText'>[];
+  /** PDF só de imagens: abre para ver as páginas, sem faixa nem ritmo. */
+  noText?: boolean;
 }
 
 type Load =
@@ -27,6 +33,14 @@ const FAILURES: Record<Exclude<ReaderSourceFailure, 'needs_processing'>, string>
   no_text: 'Este material não tem texto para ler.',
   missing_file: 'O arquivo deste material não foi encontrado na pasta do estudo.',
 };
+
+/** Linhas da unidade `unit`, medidas na tela. */
+interface Measured {
+  unit: number;
+  lines: ReaderLine[];
+  failed?: boolean;
+}
+const NO_LINES: ReaderLine[] = [];
 
 /** Onde a leitura está. Objeto novo a cada movimento, mesmo para a mesma palavra. */
 interface Position {
@@ -42,6 +56,12 @@ async function fetchSource(url: string): Promise<Load> {
     // Um 500 do servidor pode vir sem corpo JSON.
     const data = await res.json().catch(() => null);
     if (res.ok && data?.units?.length) return { status: 'ready', source: data as Source };
+    if (res.status === 409 && data?.failure === 'no_text' && data.file?.kind === 'pdf' && data.file.pageCount) {
+      const units = Array.from({ length: data.file.pageCount as number }, (_, i) => ({
+        unit: `p${i + 1}`, label: `Página ${i + 1}`, pageIndex: null, pageNumber: i + 1,
+      }));
+      return { status: 'ready', source: { file: data.file, units, noText: true } };
+    }
     if (res.status === 409 && data?.failure) return { status: 'unavailable', failure: data.failure };
     return { status: 'error', message: data?.error ?? 'Não foi possível abrir este material.' };
   } catch {
@@ -60,14 +80,15 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
 
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => READER_PREFS.parse(null));
   const [barHidden, setBarHidden] = useState(false);
-  const [lines, setLines] = useState<ReaderLine[]>([]);
+  const [measured, setMeasured] = useState<Measured | null>(null);
   const [pos, setPos] = useState<Position>({ unit: 0, word: 0, kind: 'jump' });
   const [playing, setPlaying] = useState(false);
 
   const rootRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-  const placed = useRef<{ pos: Position | null; top: number; linesSinceScroll: number }>({ pos: null, top: 0, linesSinceScroll: 0 });
+  const placed = useRef<{ pos: Position | null; top: number; linesSinceScroll: number; blankUnit: number | null }>(
+    { pos: null, top: 0, linesSinceScroll: 0, blankUnit: null });
 
   const reload = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -112,28 +133,38 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
 
   const source = load.status === 'ready' ? load.source : null;
   const units = source?.units ?? [];
+  const isPdf = source?.file.kind === 'pdf';
+  // Medida de outra unidade (página que terminou de carregar tarde) não vale para esta.
+  const current = measured?.unit === pos.unit ? measured : null;
+  const lines = current?.lines ?? NO_LINES;
+  const guided = !source?.noText && !current?.failed;
   const k = lineAtWord(lines, pos.word);
   const line = lines[k] as ReaderLine | undefined;
   const word = line ? Math.min(pos.word, line.wordStart + line.words - 1) : 0;
-  const band = bandLines(lines.length, k, prefs.band).map((j) => lines[j].box);
+  const band = bandLines(lines.length, k, prefs.band)
+    // No PDF, a linha vizinha pode estar em outra coluna ou no rodapé: a faixa cobriria a página inteira.
+    .filter((j) => !isPdf || Math.abs(lines[j].box.top - lines[k].box.top) <= 4 * Math.abs(j - k) * lines[k].box.height)
+    .map((j) => lines[j].box);
   const bandTop = Math.min(...band.map((b) => b.top));
   const bandBottom = Math.max(...band.map((b) => b.top + b.height));
 
   function openUnit(unit: number, at: number) {
     if (!units[unit]) return;
-    setLines([]);
     setPos({ unit, word: at, kind: 'jump' });
   }
 
   function moveLine(dir: 1 | -1) {
+    if (!current) return; // página carregando: sem linhas ainda, a seta pularia a página inteira
     const next = lines[k + dir];
     if (next) setPos({ unit: pos.unit, word: next.wordStart, kind: 'step' });
     else openUnit(pos.unit + dir, dir > 0 ? 0 : Infinity);
   }
 
-  function goToHeight(y: number) {
-    const distance = ({ box }: ReaderLine) => Math.max(box.top - y, y - box.top - box.height, 0);
-    const target = lines.reduce((best, l, i) => (distance(l) < distance(lines[best]) ? i : best), 0);
+  /** Linha mais próxima na altura; no empate (colunas do PDF), a mais próxima na largura. */
+  function goToPoint(x: number, y: number) {
+    const dy = ({ box }: ReaderLine) => Math.max(box.top - y, y - box.top - box.height, 0);
+    const dx = ({ box }: ReaderLine) => Math.max(box.left - x, x - box.left - box.width, 0);
+    const target = lines.reduce((best, l, i) => ((dy(l) - dy(lines[best]) || dx(l) - dx(lines[best])) < 0 ? i : best), 0);
     if (!lines[target]) return;
     setPos({ unit: pos.unit, word: lines[target].wordStart, kind: Math.abs(target - k) <= 1 ? 'step' : 'jump' });
   }
@@ -149,8 +180,15 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     change?.catch(() => { /* o navegador recusou: a leitura segue na janela */ });
   }
 
+  const onLines = useCallback((next: ReaderLine[]) => setMeasured({ unit: pos.unit, lines: next }), [pos.unit]);
+  const onFail = useCallback(() => {
+    setMeasured({ unit: pos.unit, lines: [], failed: true });
+    pause();
+  }, [pos.unit, pause]);
+
   useReadingClock({
-    lines, k, playing: playing && source !== null, wpm: prefs.wpm,
+    // Unidade ainda sem medida está carregando: a espera da página vazia não começa.
+    lines, k, playing: playing && current !== null, wpm: prefs.wpm,
     onLineRead: () => {
       if (k + 1 >= lines.length && !units[pos.unit + 1]) pause();
       else moveLine(1);
@@ -161,8 +199,15 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   useLayoutEffect(() => {
     const view = scrollRef.current;
     const page = pageRef.current;
-    if (!view || !page || !line) return;
+    if (!view || !page || !current) return;
     const last = placed.current;
+    if (!line) {
+      // Página só de imagem: começa do alto, uma vez; depois a rolagem é do leitor.
+      if (last.blankUnit !== pos.unit) view.scrollTop = 0;
+      last.blankUnit = pos.unit;
+      return;
+    }
+    last.blankUnit = null;
     const moved = last.pos !== pos;
     const delta = line.box.top - last.top;
     const unitChanged = last.pos?.unit !== pos.unit;
@@ -173,6 +218,9 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       return;
     }
     if (pos.kind === 'step') last.linesSinceScroll++;
+    // Página de PDF mais larga que a tela: o começo das linhas da faixa precisa estar à vista.
+    const left = page.getBoundingClientRect().left - view.getBoundingClientRect().left + Math.min(...band.map((b) => b.left));
+    if (left < 0 || left > 64) view.scrollLeft += left - 16;
     const offset = page.getBoundingClientRect().top - view.getBoundingClientRect().top;
     // Faixa mais alta que a zona de leitura (tabela, código): quem precisa caber é a linha atual.
     const tall = bandBottom - bandTop > 0.6 * view.clientHeight;
@@ -189,7 +237,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     view.scrollTo({ top: view.scrollTop + offset + top - place * view.clientHeight, behavior: smooth ? 'smooth' : 'auto' });
     // Só um movimento ou uma medição nova rola o texto; mudar preferência não.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines, pos]);
+  }, [current, pos]);
 
   function onTextClick(e: MouseEvent<HTMLDivElement>) {
     const page = e.currentTarget;
@@ -200,6 +248,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       link.rel = 'noopener noreferrer';
       return;
     }
+    let x = e.clientX;
     let y = e.clientY;
     if (link) {
       e.preventDefault(); // nunca navega o app: caminho relativo não é página do Zetel
@@ -209,25 +258,30 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       const target = page.querySelector(`#${CSS.escape(safeDecode(id))}`);
       if (!target) return;
       const rect = target.getBoundingClientRect();
+      x = rect.left;
       y = rect.top + rect.height / 2;
     } else if (!getSelection()?.isCollapsed) return; // fim de uma seleção de texto
-    goToHeight(y - page.getBoundingClientRect().top);
+    const origin = page.getBoundingClientRect();
+    goToPoint(x - origin.left, y - origin.top);
   }
 
   const togglePlay = () => (playing ? pause() : setPlaying(true));
 
   // Sem lista de dependências: o atalho sempre enxerga a posição e as preferências do último render.
   useEffect(() => {
-    if (!source || source.file.kind !== 'markdown') return;
+    if (!source) return;
     const shortcuts: Record<string, () => void> = {
-      ' ': togglePlay,
-      ArrowDown: () => moveLine(1),
-      ArrowUp: () => moveLine(-1),
+      // Sem leitura guiada, estas teclas voltam a rolar a página.
+      ...(guided && {
+        ' ': togglePlay,
+        ArrowDown: () => moveLine(1),
+        ArrowUp: () => moveLine(-1),
+        '+': () => updatePrefs({ wpm: prefs.wpm + 10 }),
+        '=': () => updatePrefs({ wpm: prefs.wpm + 10 }),
+        '-': () => updatePrefs({ wpm: prefs.wpm - 10 }),
+      }),
       PageDown: () => openUnit(pos.unit + 1, 0),
       PageUp: () => openUnit(pos.unit - 1, 0),
-      '+': () => updatePrefs({ wpm: prefs.wpm + 10 }),
-      '=': () => updatePrefs({ wpm: prefs.wpm + 10 }),
-      '-': () => updatePrefs({ wpm: prefs.wpm - 10 }),
       ']': () => updatePrefs({ zoom: prefs.zoom + 0.1 }),
       '[': () => updatePrefs({ zoom: prefs.zoom - 0.1 }),
       h: () => setBarHidden((now) => !now),
@@ -281,16 +335,6 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     );
   }
 
-  if (source.file.kind === 'pdf') {
-    return (
-      <div className="reader-notice">
-        <p>A leitura com faixa ainda não abre PDF.</p>
-        <Link className="btn primary" href={`${pathname}?view=pdf&file=${encodeURIComponent(fileId)}`}>Abrir no leitor de PDF</Link>
-        <Link className="btn" href={backHref}>Voltar às fontes</Link>
-      </div>
-    );
-  }
-
   const unit = units[pos.unit];
   return (
     <section
@@ -307,9 +351,11 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       <ReaderBar
         filename={source.file.filename}
         backHref={backHref}
+        unitName={isPdf ? 'Página' : 'Seção'}
         unitLabel={unit.label}
         unitIndex={pos.unit}
         unitCount={units.length}
+        guided={guided}
         playing={playing}
         prefs={prefs}
         onPrefs={updatePrefs}
@@ -322,7 +368,16 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
           setBarHidden(true);
         }}
       />
-      <div ref={scrollRef} className="reader-scroll" role="region" aria-label="Texto" tabIndex={0}>
+      {source.noText && (
+        <p className="reader-warning" role="status">Este PDF não tem texto; a leitura guiada não funciona nele</p>
+      )}
+      {current?.failed && (
+        <p className="reader-warning" role="alert">
+          Não foi possível abrir esta página do PDF. Tente outra página ou confira o arquivo em Fontes.
+        </p>
+      )}
+      {isPdf && !current && <p className="reader-wait" role="status">Abrindo a página…</p>}
+      <div ref={scrollRef} className={`reader-scroll${isPdf ? ' reader-scroll--pdf' : ''}`} role="region" aria-label="Texto" tabIndex={0}>
         <div ref={pageRef} className="reader-page" onClick={onTextClick}>
           {line && (
             <>
@@ -331,7 +386,12 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
                 style={{ top: line.box.top, height: line.box.height }} />
             </>
           )}
-          <MarkdownText key={unit.unit} html={unit.html ?? ''} zoom={prefs.zoom} onLines={setLines} />
+          {isPdf ? (
+            <PdfText url={`/api/zetels/${zetelId}/files/${fileId}/pdf`} pageNumber={unit.pageNumber!}
+              zoom={prefs.zoom} onLines={onLines} onFail={onFail} />
+          ) : (
+            <MarkdownText key={unit.unit} html={unit.html ?? ''} zoom={prefs.zoom} onLines={onLines} />
+          )}
         </div>
       </div>
     </section>

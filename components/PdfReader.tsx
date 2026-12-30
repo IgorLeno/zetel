@@ -2,29 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask, TextLayer } from 'pdfjs-dist';
-
-type PdfJs = typeof import('pdfjs-dist');
-
-let pdfjsPromise: Promise<PdfJs> | null = null;
-
-/**
- * Carrega o pdf.js só no cliente (D1). O worker roda num Web Worker empacotado
- * pelo Next a partir do próprio pacote — nenhum script externo.
- */
-function loadPdfJs(): Promise<PdfJs> {
-  if (!pdfjsPromise) {
-    pdfjsPromise = import('pdfjs-dist').then((pdfjs) => {
-      if (!pdfjs.GlobalWorkerOptions.workerPort) {
-        pdfjs.GlobalWorkerOptions.workerPort = new Worker(
-          new URL('./pdf-worker.ts', import.meta.url),
-          { type: 'module' },
-        );
-      }
-      return pdfjs;
-    });
-  }
-  return pdfjsPromise;
-}
+import { loadPdfJs } from '@/lib/pdfjs-client';
 
 const RENDER_SCALE = 1.4;
 

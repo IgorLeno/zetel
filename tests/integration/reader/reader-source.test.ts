@@ -158,6 +158,20 @@ describe('loadReaderSource', () => {
       expect((await units(blank.zetelId, blank.fileId)).map((u) => u.unit)).toEqual(['p1', 'p2', 'p3']);
     });
 
+    it('Zetel com Markdown e PDF: cada arquivo abre as próprias unidades', async () => {
+      const { zetelId, fileId: first } = seedZetelWithFile(env.db, env.vaultPath, { content: THREE });
+      const pdf = add(zetelId, 'livro.pdf', threePagePdf());
+      const last = add(zetelId, 'fim.md', '# Fim\n\nTexto final.\n');
+      processZetel(env.db, env.vaultPath, zetelId);
+      await processPdfFiles(env.db, env.vaultPath, zetelId);
+
+      const anchors = listPages(env.db, zetelId).map((p) => p.anchor);
+      expect(anchors).toHaveLength(4);
+      expect((await units(zetelId, first)).map((u) => u.unit)).toEqual(anchors.slice(0, 3));
+      expect((await units(zetelId, pdf)).map((u) => u.unit)).toEqual(['p1', 'p2', 'p3']);
+      expect((await units(zetelId, last)).map((u) => [u.unit, u.pageIndex])).toEqual([[anchors[3], 3]]);
+    });
+
     it('sem texto: no_text; não processado, alterado ou com falha: needs_processing', async () => {
       const scanned = await seedPdf(buildFixturePdf({ pages: [[]] }));
       expect(await load(scanned.zetelId, scanned.fileId)).toEqual({ failure: 'no_text' });

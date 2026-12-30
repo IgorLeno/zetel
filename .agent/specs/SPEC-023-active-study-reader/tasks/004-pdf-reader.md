@@ -1,14 +1,18 @@
 ---
 id: "004"
 title: "Ler PDF na tela"
-status: DRAFT
+status: DONE
 blocked_by: ["003"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: STANDARD
+profile_justification: "Visao de PDF sobre rota e leitor ja revisados, com E2E offline; sem banco nem rota nova."
+validation: PASS
+validated_at: "2026-12-30T14:35:10.378Z"
 ---
 
 ## Objetivo

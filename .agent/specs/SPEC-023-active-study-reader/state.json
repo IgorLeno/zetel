@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 24,
+  "revision": 30,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -49,10 +49,15 @@
     {
       "id": "004",
       "title": "Ler PDF na tela",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "003"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Visao de PDF sobre rota e leitor ja revisados, com E2E offline; sem banco nem rota nova.",
+      "reviews_requested": 1,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "005",
@@ -130,24 +135,24 @@
     }
   ],
   "session": {
-    "id": "task-003-20261229",
+    "id": "task-004-20261230",
     "agent": "claude-code",
-    "task_id": "003",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-29T20:51:16.295Z",
+    "task_id": "004",
+    "status": "DONE",
+    "started_at": "2026-12-30T13:38:20.785Z",
     "execution_profile": "STANDARD",
-    "profile_justification": "Tela nova sobre rota ja revisada, com E2E offline; sem banco nem rota nova.",
+    "profile_justification": "Visao de PDF sobre rota e leitor ja revisados, com E2E offline; sem banco nem rota nova.",
     "reviews_requested": 1,
-    "validating_at": "2026-12-29T21:26:47.745Z",
+    "validating_at": "2026-12-30T14:26:33.915Z",
     "validation_result": "PASS",
-    "fixed_point": "e0af58ab3d96c709cbf8296cf8fa9969edb8e6bc7e6458b63f50ddf7dff65d14",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/003-aggregate.json",
-    "aggregated_at": "2026-12-29T21:37:23.572Z",
+    "fixed_point": "4cdef8e59f5a448b0d2393231435da92fe7217db05e54d9458e428ba300c943c",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/004-aggregate.json",
+    "aggregated_at": "2026-12-30T14:44:21.389Z",
     "review_result": {
       "engineering-quality": "PASS"
     },
-    "reviewing_at": "2026-12-29T21:33:13.946Z",
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/003-validation.json",
+    "reviewing_at": "2026-12-30T14:35:10.378Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/004-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -158,7 +163,9 @@
           "run",
           "tests/unit/ui",
           "tests/unit/design-system",
-          "tests/unit/reader"
+          "tests/unit/reader",
+          "tests/integration/reader",
+          "tests/unit/pdf"
         ]
       },
       {
@@ -191,12 +198,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-29T21:37:24.348Z",
+    "done_at": "2026-12-30T14:44:22.111Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-29T21:37:27.153Z",
-    "delivery_commit": "ea0fbb795b52283dc52b96df657cf43984a6a673",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/003-markdown-reader-ea0fbb7.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

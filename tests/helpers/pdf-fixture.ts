@@ -15,8 +15,11 @@ export interface FixtureOutlineItem {
 }
 
 export interface FixturePdfOptions {
-  /** Linhas de texto por página; página com `[]` não tem camada de texto. */
-  pages: string[][];
+  /**
+   * Linhas de texto por página; página com `[]` não tem camada de texto.
+   * Com `x`/`y` (pontos, origem embaixo à esquerda) a linha vai para lá: colunas, rodapé.
+   */
+  pages: (string | { text: string; x: number; y: number })[][];
   outline?: FixtureOutlineItem[];
   /** JavaScript em OpenAction e numa anotação Link em cada página. */
   javascript?: string;
@@ -60,10 +63,10 @@ export function buildFixturePdf(opts: FixturePdfOptions): Buffer {
     pageRefs.push(page);
 
     const ops = lines.length
-      ? ['BT', '/F1 12 Tf', '72 720 Td', ...lines.flatMap((l, i) => [
+      ? ['BT', '/F1 12 Tf', '72 720 Td', ...lines.flatMap((l, i) => typeof l === 'string' ? [
           ...(i > 0 ? ['0 -16 Td'] : []),
           `${pdfString(l)} Tj`,
-        ]), 'ET'].join('\n')
+        ] : [`1 0 0 1 ${l.x} ${l.y} Tm`, `${pdfString(l.text)} Tj`]), 'ET'].join('\n')
       : '';
     set(contents, `<< /Length ${Buffer.byteLength(ops, 'latin1')} >>\nstream\n${ops}\nendstream`);
 

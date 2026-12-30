@@ -62,6 +62,7 @@
   font-size: 14px;
   font-weight: 700;
 }
+.reader-play:disabled { opacity: .35; }
 .reader-unit { flex: 1 1 150px; min-width: 0; }
 .reader-unit-label { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0 4px; font-size: 14px; font-weight: 700; }
 .reader-unit-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -69,6 +70,7 @@
 .reader-value { min-width: 3.4em; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .reader-bar input[type='range'] { width: 84px; accent-color: var(--p-strong); }
 .reader-bar select { height: 34px; padding: 0 8px; border-radius: 11px; font-size: 13px; font-weight: 600; }
+.reader-bar select:disabled { opacity: .5; }
 .reader-a { font-family: var(--font-read); font-size: 18px; font-weight: 600; line-height: 1; }
 .reader-a--sm { font-size: 13px; }
 
@@ -185,7 +187,37 @@
 .reader-text :is(.hljs-number, .hljs-attr, .hljs-built_in) { color: var(--warn); }
 .reader-text .hljs-title { color: var(--accent); }
 
+/* ── PDF ── */
+/* O papel é branco nos dois temas: a faixa vai por cima dele, com as cores do tema claro. */
+.reader-scroll--pdf { overflow: auto; scrollbar-gutter: stable; background: var(--bg-2); }
+.reader-scroll--pdf .reader-page {
+  --reader-band: color-mix(in srgb, var(--partner-mel) 30%, transparent);
+  --reader-line: color-mix(in srgb, var(--partner-mel) 34%, transparent);
+  --reader-edge: color-mix(in oklab, var(--partner-mel) 82%, var(--brand-grafite));
+  max-width: none;
+}
+/* Folga menor que a do Markdown: as linhas do PDF são mais juntas. */
+.reader-scroll--pdf :is(.reader-band, .reader-line) { z-index: 1; margin-top: -2px; padding-bottom: 4px; mix-blend-mode: multiply; }
+.reader-pdf canvas { display: block; }
+
 /* ── Avisos ── */
+.reader-warning { flex: none; padding: 9px 16px; background: var(--warn-tint); font-size: 14px; font-weight: 600; text-align: center; }
+/* Só aparece se a página demorar: virar página não pisca. */
+.reader-wait {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  z-index: 1;
+  padding: 8px 16px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text-2);
+  font-size: 14px;
+  transform: translateX(-50%);
+  animation: reader-wait .2s .4s both;
+}
+@keyframes reader-wait { from { opacity: 0; } }
 .reader-notice { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--text-2); }
 .reader-notice p { max-width: 46ch; }
 
