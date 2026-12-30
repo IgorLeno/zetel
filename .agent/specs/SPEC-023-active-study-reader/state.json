@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 30,
+  "revision": 31,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -49,7 +49,7 @@
     {
       "id": "004",
       "title": "Ler PDF na tela",
-      "status": "DONE",
+      "status": "SESSION_CLOSED",
       "blocked_by": [
         "003"
       ],
@@ -138,7 +138,7 @@
     "id": "task-004-20261230",
     "agent": "claude-code",
     "task_id": "004",
-    "status": "DONE",
+    "status": "SESSION_CLOSED",
     "started_at": "2026-12-30T13:38:20.785Z",
     "execution_profile": "STANDARD",
     "profile_justification": "Visao de PDF sobre rota e leitor ja revisados, com E2E offline; sem banco nem rota nova.",
@@ -200,7 +200,10 @@
     ],
     "done_at": "2026-12-30T14:44:22.111Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited"
+    "external_checks": "pending-not-waited",
+    "closed_at": "2026-12-30T14:44:24.630Z",
+    "delivery_commit": "5ae0f3048c35123f3366493647ba6bc3d58b363a",
+    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/004-pdf-reader-5ae0f30.md"
   },
   "approval": {
     "spec": true,

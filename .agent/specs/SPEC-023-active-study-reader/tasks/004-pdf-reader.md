@@ -1,14 +1,14 @@
 ---
 id: "004"
 title: "Ler PDF na tela"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["003"]
 writer: null
 reviewer: null
-commit: null
+commit: 5ae0f30
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/004-pdf-reader-5ae0f30.md
 execution_profile: STANDARD
 profile_justification: "Visao de PDF sobre rota e leitor ja revisados, com E2E offline; sem banco nem rota nova."
 validation: PASS
