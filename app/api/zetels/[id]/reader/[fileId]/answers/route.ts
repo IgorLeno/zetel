@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { openReader, readerNotFound } from '@/lib/reader-http';
 import { loadReaderSource } from '@/lib/reader-source';
-import { evaluateAnswer, GRADES } from '@/lib/study-coach';
+import { cutText, evaluateAnswer, GRADES } from '@/lib/study-coach';
 import { addAnswer, listAnswers, type StudyAnswer } from '@/lib/study-progress-service';
 import type { Place } from '@/lib/study-script';
 import { loadScript } from '@/lib/study-script-service';
@@ -43,7 +43,7 @@ function passageOf(contentText: string, { start, end }: Place): string {
   const before = contentText.lastIndexOf('\n\n', start);
   const after = contentText.indexOf('\n\n', end);
   const from = Math.max(before === -1 ? 0 : before + 2, end - MAX_PASSAGE_CHARS);
-  return contentText.slice(from, after === -1 ? undefined : after).slice(0, MAX_PASSAGE_CHARS);
+  return cutText(contentText.slice(from, after === -1 ? undefined : after), MAX_PASSAGE_CHARS);
 }
 
 /** POST /api/zetels/[id]/reader/[fileId]/answers — `{ cueId, attempt, action, text?, result?, mode? }`. */
@@ -88,7 +88,8 @@ export async function POST(request: Request, ctx: Ctx) {
 
   if (action === 'correct') {
     const row = latest(attempt);
-    if (!row) return conflict('Ainda não há resposta para corrigir.');
+    // Pulada ou definição lida: não há resposta para trocar, e a pergunta continua aberta.
+    if (!row || row.result === 'pulou' || row.result === 'visto') return conflict('Ainda não há resposta para corrigir.');
     // Clique duplo: o resultado já é o pedido.
     return reply(row.result === body.grade ? row : save({ ...row, result: body.grade }));
   }

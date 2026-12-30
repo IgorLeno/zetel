@@ -154,6 +154,9 @@ describe('POST .../answers', () => {
   it('comentário acima de 600 caracteres é cortado', async () => {
     vi.mocked(requestJson).mockResolvedValueOnce(graded('acertou', 'x'.repeat(900)));
     expect((await send({ action: 'answer', text: 'r' })).body.answer.comment).toBe('x'.repeat(600));
+    // Emoji partido ao meio no corte sai inteiro.
+    vi.mocked(requestJson).mockResolvedValue(graded('parcial', `${'x'.repeat(599)}😀`));
+    expect((await send({ cueId: 'q02', action: 'answer', text: 'r' })).body.answer.comment).toBe('x'.repeat(599));
   });
 
   it('self, dont_know, skip e seen gravam sem chamar a IA', async () => {
@@ -181,6 +184,13 @@ describe('POST .../answers', () => {
     expect((await send({ action: 'correct', result: 'acertou' })).body.answer.id).toBe(2);
     expect((await send({ attempt: 2, action: 'correct', result: 'errou' })).status).toBe(409);
     expect(rows().map((row) => row.result)).toEqual(['parcial', 'acertou']);
+  });
+
+  it('correct em pergunta pulada é 409 e ela continua aceitando resposta', async () => {
+    await send({ action: 'skip' });
+    expect((await send({ action: 'correct', result: 'acertou' })).status).toBe(409);
+    expect((await send({ action: 'self', result: 'parcial', text: 'depois' })).body.answer).toMatchObject({ result: 'parcial' });
+    expect(rows().map((row) => row.result)).toEqual(['pulou', 'parcial']);
   });
 
   it('já respondido devolve a linha; pulada aceita resposta, e pular de novo não duplica', async () => {

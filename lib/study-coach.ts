@@ -10,6 +10,11 @@ export type Grade = (typeof GRADES)[number];
 
 const MAX_COMMENT_CHARS = 600;
 
+/** Corta sem deixar meio caractere nas pontas (emoji e letras matemáticas ocupam duas unidades). */
+export function cutText(text: string, max: number): string {
+  return text.slice(0, max).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, '');
+}
+
 const EVALUATE_SYSTEM = `Você é a parceira de estudos do Igor. Ele leu um trecho, respondeu a uma pergunta aberta e você avalia a resposta.
 
 Regras de dados:
@@ -54,5 +59,5 @@ export async function evaluateAnswer(i: {
   const { resultado, comentario } = extractJson(content) as Record<string, unknown>;
   const result = GRADES.find((grade) => grade === resultado);
   if (!result || typeof comentario !== 'string' || !comentario.trim()) throw new Error('Avaliação fora do formato.');
-  return { result, comment: comentario.trim().slice(0, MAX_COMMENT_CHARS) };
+  return { result, comment: cutText(comentario.trim(), MAX_COMMENT_CHARS) };
 }
