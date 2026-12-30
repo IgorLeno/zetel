@@ -218,6 +218,17 @@ describe('roteiro do vault', () => {
     expect(served.cues).toEqual([expect.objectContaining({ id: 'q01', unit: source.units[1].unit })]);
   });
 
+  it('GET entrega os visuais na ordem de leitura, antes das interrupções', async () => {
+    const script = example();
+    const [first, question] = script.cues;
+    const scene = (id: string, unit: number, quote: string) => ({
+      ...first, id, start: { anchor: source.units[unit].unit, quote }, end: undefined,
+    });
+    write({ ...script, cues: [question, scene('c', 1, 'quente para o frio'), scene('b', 1, 'O calor flui'), scene('a', 0, 'energia interna')] });
+    const { script: served } = await get();
+    expect(served.cues.map((cue: { id: string }) => cue.id)).toEqual(['a', 'b', 'c', 'q01']);
+  });
+
   it('GET sem roteiro ou com roteiro inválido ainda devolve as unidades', async () => {
     expect((await get()).script).toEqual({ status: 'none' });
     write({ ...example(), schema: 'SEGREDO' });

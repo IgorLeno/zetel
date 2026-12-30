@@ -24,7 +24,7 @@ export function readerNotFound(): NextResponse {
 export async function openReader(ctx: {
   params: Promise<{ id: string; fileId: string }>;
 }): Promise<
-  | { db: Database.Database; vaultPath: string; zetelId: string; slug: string; fileId: string }
+  | { db: Database.Database; vaultPath: string; zetelId: string; slug: string; fileId: string; filename: string }
   | NextResponse
 > {
   const { id, fileId } = await ctx.params;
@@ -34,14 +34,14 @@ export async function openReader(ctx: {
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT z.slug
+      `SELECT z.slug, f.filename
          FROM zetel_files f
          JOIN zetels z ON z.id = f.zetel_id
         WHERE f.id = ? AND f.zetel_id = ? AND z.trashed_at IS NULL`,
     )
-    .get(fileId, id) as { slug: string } | undefined;
+    .get(fileId, id) as { slug: string; filename: string } | undefined;
   if (!row) return readerNotFound();
-  return { db, vaultPath, zetelId: id, slug: row.slug, fileId };
+  return { db, vaultPath, zetelId: id, slug: row.slug, fileId, filename: row.filename };
 }
 
 /** Imagem com o tipo decidido pelos bytes; `null` se não for um dos permitidos. */

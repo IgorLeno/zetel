@@ -2,12 +2,14 @@ import { lstatSync, realpathSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { FileRejected, readBounded } from './channel-inbox';
 import type { ReaderSource } from './reader-source';
-import { parseStudyScript, resolveScript, type StudyScript } from './study-script';
+import { ASSET_RE, parseStudyScript, resolveScript, type StudyScript } from './study-script';
 import { slugify } from './zetel-service';
 
 /** Leitura do roteiro no vault (SPEC-023, §7.1). O app só lê esta pasta. */
 
 const MAX_SCRIPT_BYTES = 2 * 1024 * 1024;
+/** Cena autocontida (imagens em `data:`) ou imagem. */
+const MAX_ASSET_BYTES = 10 * 1024 * 1024;
 
 /** `zetels/<slug>/roteiros/<material>`, com o slug do nome do arquivo de origem. */
 export function scriptDir(vaultPath: string, slug: string, filename: string): string {
@@ -23,6 +25,17 @@ function isRegularInside(dir: string, asset: string): boolean {
     return stat.isFile() && stat.nlink === 1 && realpathSync(path) === path;
   } catch {
     return false;
+  }
+}
+
+/** Bytes de uma cena ou imagem do roteiro; `null` para qualquer outro arquivo ou caminho. */
+export function readScriptAsset(vaultPath: string, slug: string, filename: string, asset: string): Buffer | null {
+  if (!ASSET_RE.test(asset)) return null;
+  try {
+    const dir = scriptDir(realpathSync(vaultPath), slug, filename);
+    return isRegularInside(dir, asset) ? readBounded(join(dir, asset), MAX_ASSET_BYTES) : null;
+  } catch {
+    return null;
   }
 }
 

@@ -1,14 +1,18 @@
 ---
 id: "007"
 title: "Visual ao lado do texto"
-status: DRAFT
+status: DONE
 blocked_by: ["006"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: FULL
+profile_justification: "Serve HTML e imagens do vault; perfil planejado."
+validation: PASS
+validated_at: "2026-12-30T17:43:24.456Z"
 ---
 
 ## Objetivo

@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { bandLines, lineAtWord, scrollPlacement } from '@/lib/reader-core';
+import { activeVisual, locateCues, type ClientCue, type ClientScript, type ClientVisual } from '@/lib/reader-cues';
 import type { ReaderSourceFailure, ReaderUnit } from '@/lib/reader-source';
 import type { ReadingProgress } from '@/lib/study-progress-service';
 import { READER_PREFS, readUiPref, writeUiPref, type ReaderPrefs } from '@/lib/ui-prefs';
@@ -13,6 +14,7 @@ import { useReadingClock } from './hooks/useReadingClock';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { MarkdownText } from './MarkdownText';
 import { ReaderBar } from './ReaderBar';
+import { VisualStage } from './VisualStage';
 import './reader.css';
 
 // Só no cliente: no servidor, `pdfjs-dist` é o build do Node (como em `PdfStudyView`).
@@ -23,6 +25,8 @@ interface Source {
   units: Omit<ReaderUnit, 'contentText'>[];
   /** PDF só de imagens: abre para ver as páginas, sem faixa nem ritmo. */
   noText?: boolean;
+  /** Ausente no PDF só de imagens. */
+  script?: ClientScript;
   progress: ReadingProgress | null;
 }
 
@@ -44,6 +48,7 @@ interface Measured {
   failed?: boolean;
 }
 const NO_LINES: ReaderLine[] = [];
+const NO_CUES: ClientCue[] = [];
 
 /** Onde a leitura está. Objeto novo a cada movimento, mesmo para a mesma palavra. */
 interface Position {
@@ -100,8 +105,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   const rootRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-  const placed = useRef<{ pos: Position | null; top: number; linesSinceScroll: number; blankUnit: number | null }>(
-    { pos: null, top: 0, linesSinceScroll: 0, blankUnit: null });
+  const placed = useRef<{ pos: Position | null; top: number; viewTop: number; linesSinceScroll: number; blankUnit: number | null }>(
+    { pos: null, top: 0, viewTop: 0, linesSinceScroll: 0, blankUnit: null });
 
   const url = `/api/zetels/${zetelId}/reader/${fileId}`;
   const show = useCallback((next: Load) => {
@@ -172,6 +177,24 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     .map((j) => lines[j].box);
   const bandTop = Math.min(...band.map((b) => b.top));
   const bandBottom = Math.max(...band.map((b) => b.top + b.height));
+
+  const script = source?.script;
+  const cues = script?.status === 'ok' ? script.cues : NO_CUES;
+  const unitId = units[pos.unit]?.unit ?? '';
+  // Página do PDF que não abriu não prova que o trecho sumiu.
+  const { located, lost } = useMemo(
+    () => locateCues(current && !current.failed ? cues : NO_CUES, unitId, current?.lines ?? NO_LINES),
+    [cues, unitId, current],
+  );
+  const [visualId, setVisualId] = useState<string | null>(null);
+  // Unidade ainda sem medida: o visual anterior fica, senão a cena recarregaria a cada página.
+  const active = current ? activeVisual(cues, units.map((u) => u.unit), unitId, located, k) : visualId;
+  if (active !== visualId) setVisualId(active);
+  const visual = cues.find((cue): cue is ClientVisual => cue.type === 'visual' && cue.id === active) ?? null;
+  // Perdidos de todas as unidades já abertas: a contagem não diminui ao virar a página.
+  const [lostIds, setLostIds] = useState<string[]>([]);
+  const newlyLost = lost.filter((id) => !lostIds.includes(id));
+  if (newlyLost.length) setLostIds([...lostIds, ...newlyLost]);
 
   const { failed: saveFailed, markRead } = useReadingProgress({
     url: `${url}/progress`,
@@ -244,6 +267,10 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     const page = pageRef.current;
     if (!view || !page || !current) return;
     const last = placed.current;
+    // Em tela estreita o visual entra e sai acima do texto: a linha não muda de lugar por causa dele.
+    const viewTop = view.parentElement!.offsetTop;
+    if (viewTop !== last.viewTop) view.scrollTop += viewTop - last.viewTop; // atribuir sem mudança cortaria a rolagem suave
+    last.viewTop = viewTop;
     if (!line) {
       // Página só de imagem: começa do alto, uma vez; depois a rolagem é do leitor.
       if (last.blankUnit !== pos.unit) view.scrollTop = 0;
@@ -306,6 +333,11 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     } else if (!getSelection()?.isCollapsed) return; // fim de uma seleção de texto
     const origin = page.getBoundingClientRect();
     goToPoint(x - origin.left, y - origin.top);
+  }
+
+  function resumeFromScene() {
+    if (guided) setPlaying(true);
+    scrollRef.current?.focus({ preventScroll: true });
   }
 
   const togglePlay = () => (playing ? pause() : setPlaying(true));
@@ -383,6 +415,13 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     : pos.restarted ? 'O material mudou; recomecei do início'
     : shrunk ? 'O material mudou; continuei do fim deste trecho'
     : null;
+  const lostTotal = script?.status === 'ok' ? script.lostCount + lostIds.length : 0;
+  const scriptNotice = script?.status === 'invalid' ? 'O roteiro deste material tem erros; a leitura segue sem ele'
+    : [
+      script?.status === 'ok' && script.sourceChanged && 'O material mudou depois do roteiro',
+      lostTotal === 1 && '1 item do roteiro perdeu o lugar',
+      lostTotal > 1 && `${lostTotal} itens do roteiro perderam o lugar`,
+    ].filter(Boolean).join('. ');
   return (
     <section
       ref={rootRef}
@@ -424,25 +463,34 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
           <button type="button" className="btn" onClick={() => { setMeasured(null); setPdfTry((n) => n + 1); }}>Tentar de novo</button>
         </p>
       )}
-      {isPdf && !current && <p className="reader-wait" role="status">Abrindo a página…</p>}
-      <div ref={scrollRef} className={`reader-scroll${isPdf ? ' reader-scroll--pdf' : ''}`} role="region" aria-label="Texto" tabIndex={0}>
-        <div ref={pageRef} className="reader-page" onClick={onTextClick}>
-          {line && (
-            <>
-              <div className="reader-band" data-testid="reader-band" style={{ top: bandTop, height: bandBottom - bandTop }} />
-              <div className="reader-line" data-testid="reader-line" data-text={line.text} data-atomic={line.atomic}
-                style={{ top: line.box.top, height: line.box.height }} />
-            </>
-          )}
-          {isPdf ? (
-            <PdfText key={pdfTry} url={`/api/zetels/${zetelId}/files/${fileId}/pdf`} pageNumber={unit.pageNumber!}
-              zoom={prefs.zoom} onLines={onLines} onFail={onFail} />
-          ) : (
-            <MarkdownText key={unit.unit} html={unit.html ?? ''} zoom={prefs.zoom} onLines={onLines} />
-          )}
+      <div className="reader-body">
+        <div className="reader-main">
+          {isPdf && !current && <p className="reader-wait" role="status">Abrindo a página…</p>}
+          <div ref={scrollRef} className={`reader-scroll${isPdf ? ' reader-scroll--pdf' : ''}`} role="region" aria-label="Texto" tabIndex={0}>
+            <div ref={pageRef} className="reader-page" onClick={onTextClick}>
+              {line && (
+                <>
+                  <div className="reader-band" data-testid="reader-band" style={{ top: bandTop, height: bandBottom - bandTop }} />
+                  <div className="reader-line" data-testid="reader-line" data-text={line.text} data-atomic={line.atomic}
+                    style={{ top: line.box.top, height: line.box.height }} />
+                </>
+              )}
+              {isPdf ? (
+                <PdfText key={pdfTry} url={`/api/zetels/${zetelId}/files/${fileId}/pdf`} pageNumber={unit.pageNumber!}
+                  zoom={prefs.zoom} onLines={onLines} onFail={onFail} />
+              ) : (
+                <MarkdownText key={unit.unit} html={unit.html ?? ''} zoom={prefs.zoom} onLines={onLines} />
+              )}
+            </div>
+          </div>
+          <div className="reader-toast" role="status">{notice && <p>{notice}</p>}</div>
         </div>
+        <aside className={`reader-side${visual ? ' reader-side--visual' : ''}`} aria-label="Visual do trecho">
+          <VisualStage cue={visual} assets={`${url}/assets`} playing={playing} onInteract={pause} onResume={resumeFromScene}
+            label={script && script.status !== 'none' ? unit.label : 'Este material ainda não tem roteiro'} />
+          {scriptNotice && <p className="reader-script-notice" role="status">{scriptNotice}</p>}
+        </aside>
       </div>
-      <div className="reader-toast" role="status">{notice && <p>{notice}</p>}</div>
     </section>
   );
 }

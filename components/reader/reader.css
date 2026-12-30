@@ -96,6 +96,11 @@
 .study-reader--bar-hidden .reader-bar-slot:is(:hover, :focus-within) { transform: none; }
 .study-reader--bar-hidden .reader-bar-slot:is(:hover, :focus-within)::after { opacity: 0; }
 
+/* ── Texto à esquerda, visual à direita ── */
+.reader-body { position: relative; display: flex; flex: 1; min-height: 0; }
+.reader-main { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.reader-side { display: flex; flex-direction: column; flex: none; width: 42%; min-height: 0; border-left: 1px solid var(--border-soft); background: var(--bg-2); }
+
 /* ── Página ── */
 .reader-scroll {
   flex: 1;
@@ -200,6 +205,23 @@
 .reader-scroll--pdf :is(.reader-band, .reader-line) { z-index: 1; margin-top: -2px; padding-bottom: 4px; mix-blend-mode: multiply; }
 .reader-pdf canvas { display: block; }
 
+/* ── Visual ── */
+.visual-stage { display: flex; flex-direction: column; flex: 1; gap: 10px; min-height: 0; margin: 0; padding: 18px; }
+.visual-stage--empty { align-items: center; justify-content: center; font-family: var(--font-display); font-size: 19px; line-height: 1.4; color: var(--text-2); text-align: center; text-wrap: balance; }
+.visual-box { position: relative; display: grid; place-items: center; flex: 1; min-height: 0; overflow: hidden; border-radius: var(--r-md); }
+.visual-box > iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.visual-box > iframe[data-ready='false'] { visibility: hidden; }
+figure.visual-stage { align-items: center; justify-content: center; }
+.visual-stage > img { flex: 0 1 auto; min-height: 0; max-width: 100%; object-fit: contain; border-radius: var(--r-sm); }
+.visual-stage figcaption { flex: none; font-size: 13px; color: var(--text-2); text-align: center; }
+/* Altura reservada: o botão que aparece no meio de um arraste não pode encolher a cena. */
+.visual-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 38px; }
+.visual-wait { color: var(--text-2); font-size: 14px; animation: reader-wait .2s .4s both; }
+.visual-fallback { max-width: 46ch; max-height: 100%; padding: 16px; overflow-y: auto; text-align: center; }
+.visual-fallback p { font-size: 16px; }
+.visual-fallback small { display: block; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.reader-script-notice { flex: none; padding: 9px 16px; background: var(--warn-tint); font-size: 13.5px; font-weight: 600; text-align: center; }
+
 /* ── Avisos ── */
 .reader-warning { flex: none; padding: 9px 16px; background: var(--warn-tint); font-size: 14px; font-weight: 600; text-align: center; }
 /* Só aparece se a página demorar: virar página não pisca. */
@@ -244,5 +266,11 @@
   .reader-settings { order: 2; }
   .reader-settings-toggle { margin-left: auto; }
   .reader-text { padding: 22px 20px; }
+  /* Visual em cima. Sem visual, o texto fica com a tela toda: a barra já diz a seção. */
+  .reader-body { flex-direction: column; }
+  .reader-side { order: -1; width: auto; border-left: 0; border-bottom: 1px solid var(--border-soft); }
+  .reader-side--visual { height: 40%; }
+  .visual-stage { gap: 6px; padding: 10px; }
+  .visual-stage--empty { display: none; }
   .reader-band, .reader-line { left: 6px; right: 6px; }
 }

@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "task_id": "007",
+  "execution_profile": "FULL",
+  "state_revision": 51,
+  "git_head": "8a6900eaac32a5d08efe0bdd5e5305e3adf8b782",
+  "tree_fingerprint": "fea737aa3507ab5acb0d01e7cc60ac41bbe17ce2478cf1efbc11f28dc9c6dbb3",
+  "tracked_diff_sha256": "0f9ae55af3385d64a7cff0cf9f4554956cbbb1f9946d10f0b91097211d18807b",
+  "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "3d882efdf69728f187b7b4ade9231dff719346f467c8d9b0ca85d30f989c5549",
+  "task_fingerprint": "af6031e5c224389daa3bcbc89fd61f0f19f776f236cba2c0b3351f3ebc4207e3",
+  "plan_fingerprint": "b734a34844d4929663b4d9f70a0025fba88116df7c54a5ff6b2ad062bd712eef",
+  "fixed_point": "6414cd245ede5f6b0b3cb471df897574621f00dffbf61b9e01c0d1a8da926643",
+  "commands": [
+    {
+      "category": "focused",
+      "argv": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "tests/unit/reader",
+        "tests/integration/reader"
+      ],
+      "started_at": "2026-12-30T17:30:13.261Z",
+      "completed_at": "2026-12-30T17:30:32.420Z",
+      "duration_ms": 19152,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "70146d316b2c6c1c59832a01cbc08b0c0c36f34fe5ba57b3040b6f2702c800c6",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 1250,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  15.99s (transform 3.07s, setup 1.47s, collect 12.83s, tests 18.79s, environment 11ms, prepare 4.16s)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "integration",
+      "argv": [
+        "pnpm",
+        "test:e2e:curator"
+      ],
+      "started_at": "2026-12-30T17:30:32.420Z",
+      "completed_at": "2026-12-30T17:37:37.290Z",
+      "duration_ms": 424868,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "da0c197865672bbddee7da6b4625571cdfb51ab5a142c5cd72a0fbe99913bedc",
+        "stderr_sha256": "2dedd915a0894adfe4835aa0619201fea248795d9c95cd770ab2c13620478957",
+        "stdout_bytes": 6483,
+        "stderr_bytes": 1365,
+        "stdout_preview": "  35 passed (7.0m)",
+        "stderr_preview": "[WebServer]  \u001b[31m\u001b[1m⨯\u001b[22m\u001b[39m uncaughtException:  [Error: aborted] { code: \u001b[32m'ECONNRESET'\u001b[39m }"
+      }
+    },
+    {
+      "category": "build",
+      "argv": [
+        "pnpm",
+        "build"
+      ],
+      "started_at": "2026-12-30T17:37:37.290Z",
+      "completed_at": "2026-12-30T17:40:28.019Z",
+      "duration_ms": 170729,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "b48ad5cc9383548f041cac31135dae93df893dc778424cbb7c1a592ceef55d0c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 5463,
+        "stderr_bytes": 0,
+        "stdout_preview": "ƒ  (Dynamic)  server-rendered on demand",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "test-ci",
+      "argv": [
+        "pnpm",
+        "test:ci"
+      ],
+      "started_at": "2026-12-30T17:40:28.019Z",
+      "completed_at": "2026-12-30T17:41:51.151Z",
+      "duration_ms": 83130,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "f854c550abaae0e5c58ef3dc4ef1377e31a6dd8377368d4fbdebefbf39276ee9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 196536,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  22.37s (transform 7.15s, setup 2.46s, collect 43.92s, tests 77.44s, environment 49ms, prepare 14.39s)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "coverage",
+      "argv": [
+        "pnpm",
+        "test:coverage"
+      ],
+      "started_at": "2026-12-30T17:41:51.151Z",
+      "completed_at": "2026-12-30T17:43:02.486Z",
+      "duration_ms": 71334,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "829e5f2ace44e6af7ec99660d2de6b71875bb11a218a2e0497125c4867002cd9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 27347,
+        "stderr_bytes": 0,
+        "stdout_preview": "-------------------|---------|----------|---------|---------|-------------------",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "typecheck",
+      "argv": [
+        "pnpm",
+        "typecheck"
+      ],
+      "started_at": "2026-12-30T17:43:02.486Z",
+      "completed_at": "2026-12-30T17:43:24.346Z",
+      "duration_ms": 21859,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e87f658d79ce7cab0c3553cf450dd8c27dcdc625c97bd411e30fd4140a9e951f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 74,
+        "stderr_bytes": 0,
+        "stdout_preview": "> tsc --noEmit",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "diff-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-30T17:43:24.346Z",
+      "completed_at": "2026-12-30T17:43:24.363Z",
+      "duration_ms": 17,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    }
+  ],
+  "waivers": [],
+  "recorded_at": "2026-12-30T17:43:24.404Z",
+  "validation_result": "PASS"
+}

@@ -83,7 +83,7 @@ const MIN_QUOTE = 8;
 const MAX_QUOTE = 400;
 const MAX_WORDS_WITHOUT_INTERRUPTION = 600;
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const ASSET_RE = /^(cenas\/[a-z0-9-]+\.html|imagens\/[a-z0-9-]+\.(png|jpg|webp))$/;
+export const ASSET_RE = /^(cenas\/[a-z0-9-]+\.html|imagens\/[a-z0-9-]+\.(png|jpg|webp))$/;
 
 type Raw = Record<string, unknown>;
 

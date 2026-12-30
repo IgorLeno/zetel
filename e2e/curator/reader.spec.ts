@@ -788,6 +788,345 @@ test.describe('guardar onde parou', () => {
   });
 });
 
+test.describe('visual ao lado do texto', () => {
+  /** Mostra o que recebe do leitor e avisa clique; `ready: false` nunca diz que está pronta. */
+  const scene = (ready = true) => `<!DOCTYPE html><meta charset="utf-8"><title>Cena</title>
+    <button>Mexer</button><input type="range" aria-label="Temperatura"><pre id="log"></pre>
+    <script>
+      addEventListener('message', (e) => { log.textContent += [e.data.type, e.data.theme].filter(Boolean).join('=') + '\\n'; });
+      document.querySelector('button').onclick = () => parent.postMessage({ type: 'zetel:scene-interaction' }, '*');
+      ${ready ? "parent.postMessage({ type: 'zetel:scene-ready' }, '*');" : ''}
+    </script>`;
+  const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+  interface Place { unit: number; quote: string }
+  /** Escreve o roteiro como a sessão de produção faz: direto no vault. */
+  async function writeScript(
+    request: APIRequestContext, zetel: { id: string; slug: string }, filename: string,
+    visuals: { id: string; start: Place; end?: Place; kind: string; asset: string; alt: string; credit?: string }[],
+    files: Record<string, string | Buffer>,
+  ) {
+    const list = await (await request.get(`/api/zetels/${zetel.id}/files`)).json();
+    const { id } = (list.files as { id: string; filename: string }[]).find((f) => f.filename === filename)!;
+    const { file, units } = await (await request.get(`/api/zetels/${zetel.id}/reader/${id}`)).json();
+    const anchor = ({ unit, quote }: Place) =>
+      (units[unit].pageNumber ? { page: units[unit].pageNumber, quote } : { anchor: units[unit].unit, quote });
+    const dir = join(VAULT, 'zetels', zetel.slug, 'roteiros', filename.replace(/\.\w+$/, ''));
+    for (const [path, data] of Object.entries({
+      ...files,
+      'roteiro.json': JSON.stringify({
+        schema: 'zetel.roteiro/1', revision: 1, source: { file: filename, content_hash: file.contentHash }, concepts: [],
+        cues: visuals.map((v) => ({ ...v, type: 'visual', purpose: 'teste', start: anchor(v.start), end: v.end && anchor(v.end) })),
+      }),
+    })) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), data);
+    }
+  }
+  const SCENE = {
+    id: 'cena', kind: 'scene', asset: 'cenas/cena.html', alt: 'Partículas se afastam com o calor',
+    start: { unit: 0, quote: 'laboratórios abertos, caldeiras' }, end: { unit: 0, quote: 'percorrido entre eles' },
+  };
+  const IMAGE = {
+    id: 'foto', kind: 'figure', asset: 'imagens/foto.png', alt: 'Trocador de calor', credit: 'Figura 1, página 3',
+    start: { unit: 0, quote: 'processo isobárico, a variação' },
+  };
+  async function study(request: APIRequestContext, html = scene(), visuals: Parameters<typeof writeScript>[3] = [IMAGE, SCENE]) {
+    const zetel = await createZetel(request, 'Visual', { 'entalpia.md': MATERIAL });
+    await writeScript(request, zetel, 'entalpia.md', visuals, { 'cenas/cena.html': html, 'imagens/foto.png': PIXEL });
+    return zetel;
+  }
+  const stage = (page: Page) => page.getByTestId('visual-stage');
+  const frame = (page: Page) => stage(page).frameLocator('iframe');
+  /** Clica na palavra, que é única no material. */
+  async function clickWord(page: Page, text: string) {
+    const find = async () => (await screenWords(page)).find((w) => w.text === text)!;
+    const { top } = await find();
+    // A palavra pode estar fora da vista.
+    await page.getByRole('region', { name: 'Texto' }).evaluate((el, y) => {
+      el.scrollTop += y - el.getBoundingClientRect().top - el.clientHeight / 2;
+    }, top);
+    const word = await find();
+    await page.mouse.click(word.left + 5, (word.top + word.bottom) / 2);
+    await expect(line(page)).toHaveAttribute('data-text', new RegExp(text));
+  }
+  const showScene = async (page: Page) => {
+    await clickWord(page, 'laboratórios');
+    await expect(frame(page).getByRole('button', { name: 'Mexer' })).toBeVisible();
+  };
+
+  test('troca na linha certa por seta, volta, relógio e clique, sem recarregar a cena a cada linha', async ({ page, request }) => {
+    const { slug } = await study(request);
+    let sceneLoads = 0;
+    page.on('request', (req) => { if (req.url().endsWith('/assets/cenas/cena.html')) sceneLoads++; });
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await expect(stage(page)).toHaveText('Entalpia e calor'); // sem visual: só o título da seção
+
+    const walk = async (key: string, count: number) => {
+      const seen: { text: string; visual: string | null }[] = [];
+      for (let i = 0; i < count; i++) {
+        seen.push({ text: (await line(page).getAttribute('data-text'))!, visual: await stage(page).getAttribute('data-visual') });
+        const k = await attr(page, 'data-line');
+        await page.keyboard.press(key);
+        await expect(reader(page)).not.toHaveAttribute('data-line', k);
+      }
+      return seen;
+    };
+    const down = await walk('ArrowDown', 14);
+    const has = (word: string) => down.findIndex((l) => l.text.split(' ').includes(word));
+    const [first, last, photo] = [has('laboratórios'), has('eles.'), has('isobárico,')];
+    expect(first).toBeGreaterThan(0);
+    expect(last).toBeGreaterThan(first);
+    expect(photo).toBeGreaterThan(last + 1);
+    expect(down.map((l) => l.visual)).toEqual(down.map((_, k) =>
+      (k >= first && k <= last ? 'cena' : k >= photo ? 'foto' : null)));
+    expect(sceneLoads).toBe(1);
+    await expect(stage(page).getByRole('img', { name: 'Trocador de calor' })).toBeVisible();
+    await expect(stage(page).getByText('Figura 1, página 3')).toBeVisible();
+
+    const up = await walk('ArrowUp', 14);
+    expect(up.slice(1).reverse()).toEqual(down.slice(1));
+    expect(sceneLoads).toBe(2);
+
+    // Sem fim, o visual segue na seção seguinte.
+    await page.keyboard.press('PageDown');
+    await expect(line(page)).toHaveAttribute('data-text', 'Segunda seção');
+    await expect(stage(page)).toHaveAttribute('data-visual', 'foto');
+    await page.keyboard.press('PageUp');
+    await expect(stage(page)).toHaveText('Entalpia e calor');
+
+    await showScene(page);
+    await clickWord(page, 'eles.');
+    await expect(stage(page)).toHaveAttribute('data-visual', 'cena');
+    await page.keyboard.press('Space');
+    await expect(stage(page)).not.toHaveAttribute('data-visual', 'cena');
+    await expect(line(page)).toHaveAttribute('data-text', down[last + 1].text);
+  });
+
+  test('mexer na cena pausa; a leitura volta pelo mouse e pelo teclado; só a cena atual é ouvida', async ({ page, request }) => {
+    const { slug } = await study(request);
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await showScene(page);
+    const resume = page.getByRole('button', { name: 'Continuar leitura' });
+    const playing = (value: boolean) => expect(reader(page)).toHaveAttribute('data-playing', String(value));
+    const slow = page.getByLabel('Ritmo em palavras por minuto');
+    await slow.fill('100');
+    await slow.blur();
+
+    await page.keyboard.press('Space');
+    await playing(true);
+    // Mensagem da própria página e de outro iframe: ignoradas.
+    await page.evaluate(async () => {
+      const message = { type: 'zetel:scene-interaction' };
+      window.postMessage(message, '*');
+      window.postMessage(null, '*');
+      const other = document.createElement('iframe');
+      other.srcdoc = `<script>parent.postMessage(${JSON.stringify(message)}, '*'); parent.postMessage('fim', '*')</script>`;
+      const done = new Promise<void>((resolve) => {
+        window.addEventListener('message', (e) => { if (e.data === 'fim') resolve(); });
+      });
+      document.body.append(other);
+      await done;
+      other.remove();
+    });
+    await playing(true);
+    await expect(resume).toHaveCount(0);
+
+    const box = (await stage(page).locator('iframe').boundingBox())!;
+    await frame(page).getByRole('button', { name: 'Mexer' }).click();
+    await playing(false);
+    await expect(resume).toBeVisible();
+    expect((await stage(page).locator('iframe').boundingBox())!).toEqual(box); // o botão não encolhe a cena
+    await resume.click();
+    await playing(true);
+    await expect(resume).toHaveCount(0);
+    await page.keyboard.press('Space'); // o teclado voltou ao texto
+    await playing(false);
+
+    // Um campo da cena que não avisa também para a leitura e fica com as setas.
+    await page.keyboard.press('Space');
+    await playing(true);
+    await frame(page).getByLabel('Temperatura').click();
+    await playing(false);
+    const k = await attr(page, 'data-line');
+    const before = await frame(page).getByLabel('Temperatura').inputValue();
+    await page.keyboard.press('ArrowRight');
+    await expect(frame(page).getByLabel('Temperatura')).not.toHaveValue(before);
+    expect(await attr(page, 'data-line')).toBe(k);
+    await page.keyboard.press('Tab');
+    await expect(resume).toBeFocused();
+    await page.keyboard.press('Enter');
+    await playing(true);
+    await page.keyboard.press('Space');
+    await playing(false);
+  });
+
+  test('a cena fica sem rede e sem a origem do app, no iframe e aberta direto', async ({ page, request }) => {
+    const { slug } = await study(request);
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await showScene(page);
+    const iframe = stage(page).locator('iframe');
+    expect(await iframe.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(await iframe.getAttribute('title')).toBe(SCENE.alt);
+
+    const src = await iframe.evaluate((el) => (el as HTMLIFrameElement).src);
+    const probe = async (app: string) => {
+      const failed = (run: () => unknown) => Promise.resolve().then(run).then(() => 'passou', () => 'falhou');
+      const image = (url: string) => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = url;
+      });
+      return {
+        origin: self.origin,
+        results: await Promise.all([
+          failed(() => fetch(`${app}/api/zetels`)),
+          failed(() => fetch(`${app}/api/zetels`, { mode: 'no-cors' })),
+          failed(() => fetch('https://example.invalid/')),
+          failed(() => image(`${app}/icon.svg`)),
+          failed(() => document.cookie),
+          failed(() => localStorage.length),
+          failed(() => { if (parent !== window) return parent.document.title; throw new Error('sem pai'); }),
+        ]),
+      };
+    };
+    const isolated = { origin: 'null', results: Array(7).fill('falhou') };
+    const app = new URL(page.url()).origin;
+    const inside = (await (await iframe.elementHandle())!.contentFrame())!;
+    expect(await inside.evaluate(probe, app)).toEqual(isolated);
+    await page.goto(src);
+    expect(await page.evaluate(probe, app)).toEqual(isolated);
+  });
+
+  test('cena que não avisa ou não existe e imagem que falha mostram o texto alternativo; a leitura segue', async ({ page, request }) => {
+    const { slug } = await study(request, scene(false));
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    const fallback = async (alt: string) => {
+      await expect(stage(page).getByRole('status').filter({ hasText: alt })).toBeVisible();
+    };
+    await clickWord(page, 'laboratórios');
+    await expect(stage(page).getByText('Carregando a animação…')).toBeVisible();
+    await fallback(SCENE.alt);
+    await expect(stage(page).locator('iframe')).toBeHidden();
+
+    await page.route('**/assets/**', (route) => route.fulfill({ status: 404, json: { error: 'x' } }));
+    await clickWord(page, 'isobárico,');
+    await fallback(IMAGE.alt);
+    await expect(stage(page).getByText(IMAGE.credit)).toBeVisible();
+    await clickWord(page, 'laboratórios');
+    await fallback(SCENE.alt);
+    await page.keyboard.press('Space');
+    const k = await attr(page, 'data-line');
+    await expect(reader(page)).not.toHaveAttribute('data-line', k);
+    await expect(reader(page)).toHaveAttribute('data-playing', 'true');
+  });
+
+  test('tema e movimento reduzido chegam à cena, também quando mudam com ela aberta', async ({ page, request }) => {
+    const { slug } = await study(request);
+    await openReader(page, slug, 'entalpia.md'); // já com movimento reduzido
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await showScene(page);
+    const log = frame(page).locator('#log');
+    const replay = page.getByRole('button', { name: 'Reproduzir' });
+    let expected = 'zetel:theme=light\nzetel:pause\n';
+    const received = (message: string) => {
+      expected += `${message}\n`;
+      return expect(log).toHaveText(expected, { useInnerText: true });
+    };
+    await expect(log).toHaveText(expected, { useInnerText: true });
+    await replay.click();
+    await received('zetel:play');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await received('zetel:play');
+    await expect(replay).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await received('zetel:pause');
+    await page.getByRole('button', { name: 'Usar tema escuro' }).click();
+    await received('zetel:theme=dark');
+  });
+
+  test('sem roteiro, com roteiro inválido e com itens perdidos: o texto abre e o painel explica', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Sem roteiro', { 'entalpia.md': MATERIAL });
+    await openReader(page, zetel.slug, 'entalpia.md');
+    await expect(stage(page)).toHaveText('Este material ainda não tem roteiro', { timeout: 60_000 });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(stage(page)).toBeHidden(); // tela estreita: o texto fica com o espaço
+    const text = (await page.getByRole('region', { name: 'Texto' }).boundingBox())!;
+    const whole = (await reader(page).boundingBox())!;
+    expect(text.width).toBe(whole.width);
+    expect(text.y + text.height).toBeCloseTo(whole.y + whole.height, 0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    await writeScript(request, zetel, 'entalpia.md', [{ ...IMAGE, asset: 'imagens/falta.png' }], {});
+    await page.reload();
+    await expect(page.getByText('O roteiro deste material tem erros; a leitura segue sem ele')).toBeVisible({ timeout: 60_000 });
+    await expect(line(page)).toBeVisible();
+
+    await writeScript(request, zetel, 'entalpia.md',
+      [IMAGE, { ...SCENE, start: { unit: 0, quote: 'trecho que não existe' } }],
+      { 'cenas/cena.html': scene(), 'imagens/foto.png': PIXEL });
+    await page.reload();
+    await expect(page.getByText('1 item do roteiro perdeu o lugar')).toBeVisible({ timeout: 60_000 });
+  });
+
+  test('390 px: o visual entra em cima, a linha continua à vista e a palavra não muda com a largura', async ({ page, request }) => {
+    const { slug } = await study(request);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    let shown = 0;
+    for (let i = 0; i < 24; i++) {
+      const region = (await page.getByRole('region', { name: 'Texto' }).boundingBox())!;
+      const box = (await line(page).boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(region.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(region.y + region.height);
+      if (await stage(page).isVisible()) {
+        shown++;
+        const visual = (await stage(page).boundingBox())!;
+        expect(visual.y + visual.height).toBeLessThanOrEqual(region.y + 1);
+      }
+      await page.keyboard.press('ArrowDown');
+      await expect(reader(page)).toHaveAttribute('data-line', String(i + 1));
+    }
+    expect(shown).toBeGreaterThan(5);
+
+    await clickWord(page, 'laboratórios');
+    const word = await attr(page, 'data-word');
+    const index = await wordInLine(page);
+    const lines = await attr(page, 'data-lines');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(reader(page)).not.toHaveAttribute('data-lines', lines);
+    expect(await attr(page, 'data-word')).toBe(word);
+    expect(await line(page).getAttribute('data-text')).toContain((await screenWords(page))[index].text);
+    await expect(line(page)).toBeInViewport();
+  });
+
+  test('PDF: a cena atravessa a página sem recarregar e sai na linha certa', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Visual PDF', {
+      'livro.pdf': buildFixturePdf({ pages: [PDF_LINES, ['Segunda pagina comeca.', 'A cena termina aqui.', 'Sem visual agora.']] }),
+    });
+    await writeScript(request, zetel, 'livro.pdf',
+      [{ ...SCENE, start: { unit: 0, quote: 'trocado iguala a variacao' }, end: { unit: 1, quote: 'cena termina aqui' } }],
+      { 'cenas/cena.html': scene() });
+    let loads = 0;
+    page.on('request', (req) => { if (req.url().includes('/assets/')) loads++; });
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await expect(line(page)).toHaveAttribute('data-text', PDF_LINES[0], { timeout: 60_000 });
+    const texts = [...PDF_LINES, 'Segunda pagina comeca.', 'A cena termina aqui.', 'Sem visual agora.'];
+    for (const [i, text] of texts.entries()) {
+      await expect(line(page)).toHaveAttribute('data-text', text);
+      expect(await stage(page).getAttribute('data-visual')).toBe(i >= 4 && i <= 7 ? 'cena' : null);
+      if (i < texts.length - 1) await page.keyboard.press('ArrowDown');
+    }
+    expect(loads).toBe(1);
+  });
+});
+
 test('fórmula hostil dentro de link não cobre os controles', async ({ page, request }) => {
   const zetel = await createZetel(request, 'Hostil', {
     'hostil.md': '# Hostil\n\nAntes.\n\n[$\\rule[-500em]{2000em}{1000em}$](https://example.invalid)\n\n'
