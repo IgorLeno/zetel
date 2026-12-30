@@ -1465,6 +1465,24 @@ Esta seção encerra o material.
     await page.keyboard.press('ArrowDown');
     await expect(dialog(page)).toHaveCount(0);
     await playing(page, false);
+    // O marcador mostra o resultado que ele anuncia, e não a volta pulada.
+    await page.unroute(answers);
+    await page.getByRole('button', { name: /respondida, Não sei/ }).first().click();
+    await expect(dialog(page).getByRole('status')).toContainText('Não sei');
+    await expect(dialog(page)).toContainText('Referência q4.');
+  });
+
+  test('texto começado: recarregar traz de volta, e "Não sei" não o descarta', async ({ page, request }) => {
+    await study(page, request, [Q1]);
+    await page.keyboard.press('Space');
+    await field(page).fill('uma ideia pela metade');
+    await expect(button(page, 'Não sei')).toBeDisabled();
+    await page.reload();
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('button', { name: /^Pergunta/ }).first().click();
+    await expect(field(page)).toHaveValue('uma ideia pela metade');
+    await field(page).fill('');
+    await expect(button(page, 'Não sei')).toBeEnabled();
   });
 
   test('falhas: a resposta digitada fica, dá para tentar de novo e a autoavaliação grava', async ({ page, request }) => {

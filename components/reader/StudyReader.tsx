@@ -14,6 +14,7 @@ import type { ReaderLine } from '@/types/study-reader';
 import { CueMarkers } from './CueMarkers';
 import { DefinitionCard, type PlaceOf } from './DefinitionCard';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
+import { useDrafts } from './hooks/useDrafts';
 import { useReadingClock } from './hooks/useReadingClock';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { useStudyAnswers, type AnswerAction, type AnswerReply } from './hooks/useStudyAnswers';
@@ -151,8 +152,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   });
   /** O que já abriu nesta visita, como puladas: um registro pendente ou perdido não reabre o item. */
   const opened = useRef<StudyAnswer[]>([]);
-  /** Respostas digitadas que o servidor ainda não guardou, por item e tentativa. */
-  const drafts = useRef(new Map<string, string>());
+  /** Por item e tentativa. */
+  const drafts = useDrafts(fileId);
   /** Posição cuja linha já foi lida e já interrompeu: seguir dali é ir para a próxima. */
   const readAt = useRef<Position | null>(null);
   /** Posição em que a janela fechou sem retomar. */
@@ -290,11 +291,10 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     openItems(items);
   }
 
-  /** Só itens que o roteiro ainda tem: um removido em aberto barraria todas as voltas seguintes. */
-  const knownAnswers = () => [...answers, ...opened.current].filter(({ cueId }) => placedCues.some(({ id }) => id === cueId));
+  const knownAnswers = () => [...answers, ...opened.current];
 
   function retryItem(end: boolean): OpenItem[] {
-    const cueId = pendingRetry(knownAnswers(), end);
+    const cueId = pendingRetry(knownAnswers(), end, (id) => placedCues.some((cue) => cue.id === id));
     return cueId ? [{ cueId, attempt: 2, row: null }] : [];
   }
 
@@ -319,8 +319,10 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
 
   function openMarker(cueId: string) {
     const rows = answers.filter((a) => a.cueId === cueId);
-    const attempt = drafts.current.has(`${cueId}:2`) || rows.some((a) => a.attempt === 2) ? 2 : 1;
-    openItems([{ cueId, attempt, row: rows.findLast((a) => a.attempt === attempt) ?? null, byMarker: true }]);
+    // A mesma linha que o marcador anuncia; texto começado e não enviado vem antes.
+    const kept = rows.findLast((a) => a.result !== 'pulou') ?? rows.at(-1);
+    const attempt = drafts.get(`${cueId}:2`) ? 2 : drafts.get(`${cueId}:1`) ? 1 : kept?.attempt ?? 1;
+    openItems([{ cueId, attempt, row: rows.findLast((a) => a.attempt === attempt && (a === kept || a.result !== 'pulou')) ?? null, byMarker: true }]);
   }
 
   /** Fecha a janela; a próxima da fila abre antes de a leitura voltar. */
@@ -339,6 +341,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   /** Começa ou retoma a leitura. */
   function start() {
     if (readAt.current === pos) step(1);
+    // O marcador levou a tela para outro trecho: a linha atual volta à vista antes de contar como lida.
+    else if (shownItem.current?.byMarker) setPos({ ...pos, kind: 'jump' });
     setStoppedAt(null);
     setPlaying(true);
   }
@@ -347,7 +351,7 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     const closed = () => shownItem.current?.cueId !== cueId;
     try {
       const reply = await send({ cueId, attempt, action, ...extra });
-      if (reply.answer) drafts.current.delete(`${cueId}:${attempt}`);
+      if (reply.answer) drafts.set(`${cueId}:${attempt}`, '');
       else if (closed()) setAnswerNotice(LATE_FAILURE);
       return reply;
     } catch (error) {
@@ -687,11 +691,11 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
                   row={item.row}
                   concept={script.concepts.find(({ id }) => id === openCue.concept)!}
                   placeOf={placeOf}
-                  draft={drafts.current.get(`${item.cueId}:${item.attempt}`) ?? ''}
-                  onDraft={(text) => drafts.current.set(`${item.cueId}:${item.attempt}`, text)}
+                  draft={drafts.get(`${item.cueId}:${item.attempt}`)}
+                  onDraft={(text) => drafts.set(`${item.cueId}:${item.attempt}`, text)}
                   send={(action, extra) => sendAnswer(item, action, extra)}
                   onSkip={() => {
-                    drafts.current.delete(`${item.cueId}:${item.attempt}`);
+                    drafts.set(`${item.cueId}:${item.attempt}`, '');
                     record(item, 'skip');
                     closeItem(false);
                   }}

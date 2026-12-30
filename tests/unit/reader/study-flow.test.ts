@@ -91,6 +91,13 @@ describe('pendingRetry', () => {
     expect(pendingRetry(answers('q1:a:1:errou', 'q1:a:2:errou', 'q2:b:1:errou', 'q3:c:1:acertou', 'q4:d:1:acertou'), false)).toBe('q2');
   });
 
+  it('pergunta que saiu do roteiro não volta nem segura as outras, e a resposta dela ainda conta', () => {
+    const without = (gone: string) => (id: string) => id !== gone;
+    expect(pendingRetry(answers('q1:a:1:errou', 'q2:b:1:errou'), true, without('q1'))).toBe('q2');
+    expect(pendingRetry(answers('q1:a:1:errou', 'q9:a:1:acertou'), true, without('q9'))).toBeNull();
+    expect(pendingRetry(answers('q9:a:1:errou', 'q9:a:2:errou', 'q1:a:1:errou'), true, without('q9'))).toBeNull();
+  });
+
   it('trocar para acertou cancela a volta', () => {
     expect(pendingRetry(answers('q1:a:1:errou', 'q1:a:1:acertou'), true)).toBeNull();
   });

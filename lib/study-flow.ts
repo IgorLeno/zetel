@@ -41,11 +41,18 @@ export function openConcepts(answers: StudyAnswer[]): { conceptId: string; cueId
   return openAnswers(answers).map(({ conceptId, cueId }) => ({ conceptId, cueId }));
 }
 
-/** Item a perguntar de novo agora. Cada conceito volta uma vez só, ainda que a volta seja pulada. */
-export function pendingRetry(answers: StudyAnswer[], atEnd: boolean): string | null {
+/**
+ * Item a perguntar de novo agora. Cada conceito volta uma vez só, ainda que a volta seja pulada.
+ * `exists`: pergunta que saiu do roteiro não volta nem segura as outras, mas a resposta dela conta.
+ */
+export function pendingRetry(
+  answers: StudyAnswer[],
+  atEnd: boolean,
+  exists: (cueId: string) => boolean = () => true,
+): string | null {
   const returned = new Set(answers.filter(({ attempt }) => attempt === 2).map(({ conceptId }) => conceptId));
   const ready = openAnswers(answers).find((open) => {
-    if (returned.has(open.conceptId)) return false;
+    if (returned.has(open.conceptId) || !exists(open.cueId)) return false;
     if (atEnd) return true;
     // Item que já tinha linha antes só teve o resultado trocado: não é outra interrupção.
     const before = new Set(answers.filter(({ id }) => id <= open.id).map(({ cueId }) => cueId));

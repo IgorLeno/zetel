@@ -166,7 +166,8 @@ export function QuestionCard({ prompt, returning, row, concept, placeOf, draft, 
             <button type="button" className="btn primary" disabled={sending !== null} onClick={submit}>
               {error ? 'Tentar de novo' : 'Responder'}
             </button>
-            <button type="button" className="btn" disabled={sending !== null} onClick={() => void run('dont_know')}>Não sei</button>
+            {/* Com texto começado, "Não sei" o descartaria sem perguntar. */}
+            <button type="button" className="btn" disabled={sending !== null || text.trim() !== ''} onClick={() => void run('dont_know')}>Não sei</button>
           </>
         )}
       </footer>
