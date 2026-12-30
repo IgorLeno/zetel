@@ -71,6 +71,7 @@
 .reader-bar input[type='range'] { width: 84px; accent-color: var(--p-strong); }
 .reader-bar select { height: 34px; padding: 0 8px; border-radius: 11px; font-size: 13px; font-weight: 600; }
 .reader-bar select:disabled { opacity: .5; }
+.reader-bar select[aria-label='Rolagem'] { max-width: 136px; }
 .reader-a { font-family: var(--font-read); font-size: 18px; font-weight: 600; line-height: 1; }
 .reader-a--sm { font-size: 13px; }
 
@@ -254,6 +255,159 @@ figure.visual-stage { align-items: center; justify-content: center; }
 .reader-notice { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--text-2); }
 .reader-notice p { max-width: 46ch; }
 
+/* ── Interrupções ── */
+.study-reader--interrupted :is(.reader-text, .reader-pdf) { opacity: .35; }
+:is(.reader-text, .reader-pdf) { transition: opacity .18s ease-out; }
+
+/* Marcador na margem: alvo de 24 px, desenho menor. */
+.cue-marker {
+  --mark: var(--p-strong);
+  --mark-paper: var(--reading-bg);
+  position: absolute;
+  right: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.cue-marker > span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--mark);
+  border-radius: 50%;
+  background: var(--mark-paper);
+  color: var(--mark);
+  transition: transform var(--t-fast), background var(--t-fast);
+}
+.cue-marker--definition > span { border-radius: 6px; }
+.cue-marker svg { width: 12px; height: 12px; }
+.cue-marker[data-done='true'] > span { background: var(--mark); color: var(--mark-paper); }
+.cue-marker:hover:not(:disabled) > span { transform: scale(1.15); }
+.cue-marker:disabled { opacity: .35; }
+/* No papel do PDF, branco nos dois temas, valem as cores do tema claro. */
+.reader-scroll--pdf .cue-marker { --mark: color-mix(in oklab, var(--p) 58%, #3a2418); --mark-paper: #fff; }
+
+/* Começa logo abaixo do trecho; sem altura para isso, a janela tem prioridade. */
+.iw-place-slot {
+  position: absolute;
+  inset: min(var(--iw-below), max(8px, 100% - 300px)) 16px 16px;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
+}
+.iw {
+  --iw-ink: color-mix(in oklab, var(--p) 16%, #2a1a10);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 620px;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  animation: iw-in .18s var(--ease);
+}
+/* O foco na moldura é só o ponto de partida do teclado. */
+.iw:focus-visible { outline: none; border-radius: var(--r-lg); }
+@keyframes iw-in { from { opacity: 0; transform: translateY(12px); } }
+.iw-head { display: flex; flex: none; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; background: var(--p); color: var(--iw-ink); }
+.iw-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--iw-ink); color: var(--p); }
+.iw-icon svg { width: 27px; height: 27px; stroke-width: 1.7; }
+.iw-head h2 { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.iw-skip { flex: none; min-height: 38px; padding: 0 16px; border-radius: var(--pill); font-size: 14px; font-weight: 700; transition: background var(--t-fast); }
+.iw-skip:hover { background: color-mix(in srgb, var(--iw-ink) 14%, transparent); }
+.iw-skip:focus-visible { outline-color: var(--iw-ink); outline-offset: -3px; border-radius: var(--pill); }
+
+.iw-content { display: flex; flex-direction: column; min-height: 0; }
+.iw-body { min-height: 0; padding: 26px 28px 30px; overflow-y: auto; overflow-wrap: break-word; }
+.iw-foot { position: relative; display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 28px 24px; }
+/* O texto some ao chegar ao pé: mostra que há mais para rolar. */
+.iw-foot::before { content: ''; position: absolute; inset: -30px 0 100%; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+.iw .btn { min-height: 44px; padding: 0 22px; font-size: 15px; }
+.iw .btn svg { width: 16px; height: 16px; }
+
+.iw-prompt { font-family: var(--font-display); font-size: 27px; font-weight: 500; letter-spacing: -.015em; line-height: 1.28; text-wrap: balance; }
+.iw-prompt--long { font-size: 20px; line-height: 1.42; letter-spacing: 0; text-wrap: pretty; }
+.iw-prompt--done { font-size: 18px; line-height: 1.4; letter-spacing: 0; color: var(--text-2); }
+.iw-answer {
+  display: block;
+  width: 100%;
+  min-height: 104px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-family: var(--font-read);
+  font-size: 17px;
+  line-height: 1.6;
+  resize: vertical;
+  field-sizing: content;
+  max-height: 14em;
+  caret-color: var(--p-strong);
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.iw-answer::placeholder { color: var(--text-2); opacity: 1; }
+.iw-answer:focus { outline: none; border-color: var(--p-strong); background: var(--surface); }
+.iw-answer:read-only { opacity: .65; }
+.iw-thinking { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; font-weight: 600; color: var(--text-2); }
+.iw-error { flex-basis: 100%; padding: 10px 14px; border-radius: var(--r-sm); background: var(--warn-tint); font-size: 14px; font-weight: 600; }
+
+/* Cada resultado tem ícone, palavra e cor; a cor nunca vai sozinha. */
+.iw-verdict { --tone: var(--p-strong); margin-top: 16px; padding: 16px 18px; border-radius: var(--r-md); background: color-mix(in srgb, var(--tone) 12%, var(--surface)); }
+.iw-verdict--acertou { --tone: var(--ok); }
+.iw-verdict--parcial { --tone: var(--warn); }
+.iw-verdict--errou { --tone: var(--danger); }
+.iw-verdict--nao_sei { --tone: var(--memory); }
+.iw-verdict strong { display: flex; align-items: center; gap: 11px; font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
+.iw-verdict p { margin-top: 10px; font-size: 16px; line-height: 1.55; }
+.iw-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--tone); color: var(--surface); }
+.iw-mark svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.iw-self { margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.iw-regrade { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: 8px 0 0 18px; font-size: 14px; color: var(--text-2); }
+.iw-regrade button { min-height: 32px; padding: 0 9px; border-radius: var(--pill); font-weight: 700; color: var(--text); text-decoration: underline; text-decoration-color: var(--p-strong); text-underline-offset: 4px; }
+.iw-regrade button:hover:not(:disabled) { background: var(--hover); }
+
+.iw-part { margin-top: 24px; }
+.iw-part h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 7px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.iw-part > p, .iw-long { font-family: var(--font-read); font-size: 16.5px; line-height: 1.65; white-space: pre-line; }
+
+.iw-concept { font-family: var(--font-display); font-size: 34px; font-weight: 500; letter-spacing: -.025em; line-height: 1.12; text-wrap: balance; }
+.iw-concept + .iw-definitions { margin-top: 16px; }
+.iw-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.iw-place { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.iw-seal { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 11px 0 8px; border: 1.5px solid transparent; border-radius: var(--pill); font-family: var(--font-ui); font-size: 13px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.iw-seal svg { width: 14px; height: 14px; }
+.iw-seal--fonte { background: var(--text); color: var(--bg); }
+.iw-seal--ia { border-color: currentColor; border-style: dashed; color: var(--memory); }
+.iw-seal--sua { background: var(--p-tint); color: var(--accent-strong); }
+.iw-switch { display: inline-flex; gap: 6px; }
+.iw-switch button { min-height: 32px; border-radius: var(--pill); }
+.iw-switch button[aria-pressed='false'] .iw-seal { border: 1.5px solid var(--border); background: none; color: var(--text-2); }
+.iw-switch button:hover .iw-seal { border-color: currentColor; }
+.iw-switch button:focus-visible { border-radius: var(--pill); }
+.iw-short { margin-top: 12px; font-family: var(--font-read); font-size: 19px; line-height: 1.6; white-space: pre-line; }
+.iw-part .iw-short { font-size: 17px; }
+/* Trecho literal do material: em itálico, como citação. */
+.iw-short--fonte { font-style: italic; }
+.iw-more { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin-top: 8px; font-size: 14.5px; font-weight: 700; color: var(--accent); }
+.iw-more svg { width: 15px; height: 15px; }
+.iw-long { margin-top: 6px; }
+
+.iw-confirm { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px 28px 22px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -14px 30px color-mix(in srgb, var(--surface) 90%, transparent); animation: iw-in .18s var(--ease); }
+.iw-confirm p { flex-basis: 100%; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+
+.reader-resume { position: absolute; bottom: 24px; left: 50%; z-index: 1; min-height: 46px; padding: 0 24px; font-size: 15px; translate: -50%; }
+
 @media (max-width: 860px) {
   .reader-bar { gap: 4px; padding: 8px; }
   .reader-play { min-width: 0; padding: 0 14px; }
@@ -265,7 +419,8 @@ figure.visual-stage { align-items: center; justify-content: center; }
   .reader-unit-label { flex: 1; justify-content: center; }
   .reader-settings { order: 2; }
   .reader-settings-toggle { margin-left: auto; }
-  .reader-text { padding: 22px 20px; }
+  /* À direita cabe o marcador da margem. */
+  .reader-text { padding: 22px 28px 22px 20px; }
   /* Visual em cima. Sem visual, o texto fica com a tela toda: a barra já diz a seção. */
   .reader-body { flex-direction: column; }
   .reader-side { order: -1; width: auto; border-left: 0; border-bottom: 1px solid var(--border-soft); }
@@ -273,4 +428,30 @@ figure.visual-stage { align-items: center; justify-content: center; }
   .visual-stage { gap: 6px; padding: 10px; }
   .visual-stage--empty { display: none; }
   .reader-band, .reader-line { left: 6px; right: 6px; }
+  .iw-place-slot { right: 8px; bottom: 8px; left: 8px; }
+  .iw { border-radius: var(--r-md); }
+  .iw-head { gap: 10px; padding: 8px 8px 8px 12px; }
+  .iw-icon { width: 36px; height: 36px; }
+  .iw-icon svg { width: 21px; height: 21px; }
+  .iw-head h2 { font-size: 18px; }
+  .iw:focus-visible { border-radius: var(--r-md); }
+  .iw-body { padding: 18px 18px 24px; }
+  .iw-foot { padding: 0 18px 16px; }
+  .iw-confirm { padding: 14px 18px 16px; }
+  /* As três notas numa linha só, para sobrar altura à referência. */
+  .iw-foot { gap: 8px; }
+  .iw .iw-grade { flex: 1 1 auto; gap: 4px; padding: 0 6px; font-size: 13.5px; white-space: nowrap; }
+  .iw .iw-grade svg { flex: none; width: 14px; }
+  .iw-prompt { font-size: 22px; }
+  .iw-prompt--long { font-size: 18px; }
+  .iw-prompt--done { font-size: 16.5px; }
+  .iw-concept { font-size: 27px; }
+  .iw-answer { min-height: 84px; margin-top: 14px; }
+  .cue-marker { right: 1px; }
+  .study-reader--interrupted .reader-side--visual { height: 28%; }
+  /* Digitando no celular: o espaço que sobra acima do teclado é da pergunta. */
+  .study-reader--keyboard .reader-side { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iw, .iw-confirm { animation: none; }
 }

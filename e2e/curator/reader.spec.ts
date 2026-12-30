@@ -788,6 +788,31 @@ test.describe('guardar onde parou', () => {
   });
 });
 
+interface Place { unit: number; quote: string }
+type AnchorOf = (place: Place) => Record<string, unknown>;
+/** Escreve o roteiro como a sessão de produção faz: direto no vault. */
+async function writeScript(
+  request: APIRequestContext, zetel: { id: string; slug: string }, filename: string,
+  build: (anchor: AnchorOf) => { concepts: unknown[]; cues: unknown[] },
+  files: Record<string, string | Buffer> = {},
+) {
+  const list = await (await request.get(`/api/zetels/${zetel.id}/files`)).json();
+  const { id } = (list.files as { id: string; filename: string }[]).find((f) => f.filename === filename)!;
+  const { file, units } = await (await request.get(`/api/zetels/${zetel.id}/reader/${id}`)).json();
+  const anchor: AnchorOf = ({ unit, quote }) =>
+    (units[unit].pageNumber ? { page: units[unit].pageNumber, quote } : { anchor: units[unit].unit, quote });
+  const dir = join(VAULT, 'zetels', zetel.slug, 'roteiros', filename.replace(/\.\w+$/, ''));
+  for (const [path, data] of Object.entries({
+    ...files,
+    'roteiro.json': JSON.stringify({
+      schema: 'zetel.roteiro/1', revision: 1, source: { file: filename, content_hash: file.contentHash }, ...build(anchor),
+    }),
+  })) {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), data);
+  }
+}
+
 test.describe('visual ao lado do texto', () => {
   /** Mostra o que recebe do leitor e avisa clique; `ready: false` nunca diz que está pronta. */
   const scene = (ready = true) => `<!DOCTYPE html><meta charset="utf-8"><title>Cena</title>
@@ -799,30 +824,15 @@ test.describe('visual ao lado do texto', () => {
     </script>`;
   const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-  interface Place { unit: number; quote: string }
-  /** Escreve o roteiro como a sessão de produção faz: direto no vault. */
-  async function writeScript(
+  /** Escreve um roteiro só de visuais. */
+  const writeVisuals = (
     request: APIRequestContext, zetel: { id: string; slug: string }, filename: string,
     visuals: { id: string; start: Place; end?: Place; kind: string; asset: string; alt: string; credit?: string }[],
     files: Record<string, string | Buffer>,
-  ) {
-    const list = await (await request.get(`/api/zetels/${zetel.id}/files`)).json();
-    const { id } = (list.files as { id: string; filename: string }[]).find((f) => f.filename === filename)!;
-    const { file, units } = await (await request.get(`/api/zetels/${zetel.id}/reader/${id}`)).json();
-    const anchor = ({ unit, quote }: Place) =>
-      (units[unit].pageNumber ? { page: units[unit].pageNumber, quote } : { anchor: units[unit].unit, quote });
-    const dir = join(VAULT, 'zetels', zetel.slug, 'roteiros', filename.replace(/\.\w+$/, ''));
-    for (const [path, data] of Object.entries({
-      ...files,
-      'roteiro.json': JSON.stringify({
-        schema: 'zetel.roteiro/1', revision: 1, source: { file: filename, content_hash: file.contentHash }, concepts: [],
-        cues: visuals.map((v) => ({ ...v, type: 'visual', purpose: 'teste', start: anchor(v.start), end: v.end && anchor(v.end) })),
-      }),
-    })) {
-      mkdirSync(join(dir, path, '..'), { recursive: true });
-      writeFileSync(join(dir, path), data);
-    }
-  }
+  ) => writeScript(request, zetel, filename, (anchor) => ({
+    concepts: [],
+    cues: visuals.map((v) => ({ ...v, type: 'visual', purpose: 'teste', start: anchor(v.start), end: v.end && anchor(v.end) })),
+  }), files);
   const SCENE = {
     id: 'cena', kind: 'scene', asset: 'cenas/cena.html', alt: 'Partículas se afastam com o calor',
     start: { unit: 0, quote: 'laboratórios abertos, caldeiras' }, end: { unit: 0, quote: 'percorrido entre eles' },
@@ -831,9 +841,9 @@ test.describe('visual ao lado do texto', () => {
     id: 'foto', kind: 'figure', asset: 'imagens/foto.png', alt: 'Trocador de calor', credit: 'Figura 1, página 3',
     start: { unit: 0, quote: 'processo isobárico, a variação' },
   };
-  async function study(request: APIRequestContext, html = scene(), visuals: Parameters<typeof writeScript>[3] = [IMAGE, SCENE]) {
+  async function study(request: APIRequestContext, html = scene(), visuals: Parameters<typeof writeVisuals>[3] = [IMAGE, SCENE]) {
     const zetel = await createZetel(request, 'Visual', { 'entalpia.md': MATERIAL });
-    await writeScript(request, zetel, 'entalpia.md', visuals, { 'cenas/cena.html': html, 'imagens/foto.png': PIXEL });
+    await writeVisuals(request, zetel, 'entalpia.md', visuals, { 'cenas/cena.html': html, 'imagens/foto.png': PIXEL });
     return zetel;
   }
   const stage = (page: Page) => page.getByTestId('visual-stage');
@@ -1104,12 +1114,12 @@ test.describe('visual ao lado do texto', () => {
     expect(text.y + text.height).toBeCloseTo(whole.y + whole.height, 0);
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    await writeScript(request, zetel, 'entalpia.md', [{ ...IMAGE, asset: 'imagens/falta.png' }], {});
+    await writeVisuals(request, zetel, 'entalpia.md', [{ ...IMAGE, asset: 'imagens/falta.png' }], {});
     await page.reload();
     await expect(page.getByText('O roteiro deste material tem erros; a leitura segue sem ele')).toBeVisible({ timeout: 60_000 });
     await expect(line(page)).toBeVisible();
 
-    await writeScript(request, zetel, 'entalpia.md',
+    await writeVisuals(request, zetel, 'entalpia.md',
       [IMAGE, { ...SCENE, start: { unit: 0, quote: 'trecho que não existe' } }],
       { 'cenas/cena.html': scene(), 'imagens/foto.png': PIXEL });
     await page.reload();
@@ -1152,7 +1162,7 @@ test.describe('visual ao lado do texto', () => {
     const zetel = await createZetel(request, 'Visual PDF', {
       'livro.pdf': buildFixturePdf({ pages: [PDF_LINES, ['Segunda pagina comeca.', 'A cena termina aqui.', 'Sem visual agora.']] }),
     });
-    await writeScript(request, zetel, 'livro.pdf',
+    await writeVisuals(request, zetel, 'livro.pdf',
       [{ ...SCENE, start: { unit: 0, quote: 'trocado iguala a variacao' }, end: { unit: 1, quote: 'cena termina aqui' } }],
       { 'cenas/cena.html': scene() });
     let loads = 0;
@@ -1167,6 +1177,434 @@ test.describe('visual ao lado do texto', () => {
     }
     expect(loads).toBe(1);
   });
+});
+
+test.describe('interrupções', () => {
+  // Uma linha por parágrafo na largura do teste.
+  const SHORT = `# Calor e trabalho
+
+O calor flui do corpo quente para o frio.
+
+A pressão constante define o isobárico.
+
+A entalpia soma energia e trabalho.
+
+O volume varia com a pressão parada.
+
+A temperatura mede a agitação.
+
+## Fechamento
+
+Esta seção encerra o material.
+`;
+  const concept = (id: string, name: string, definitions: object[] = [{ origin: 'ia', short: `Definição de ${name}.` }]) =>
+    ({ id, name, aliases: [], definitions });
+  const CONCEPTS = [
+    concept('calor', 'Calor', [
+      { origin: 'ia', short: 'Energia em trânsito por diferença de temperatura.', long: 'Explicação longa do calor. '.repeat(60) },
+      { origin: 'fonte', short: 'O calor flui do corpo quente para o frio.', at: { unit: 0, quote: 'do corpo quente para o frio' } },
+    ]),
+    concept('isobarico', 'Isobárico'), concept('pressao', 'Pressão'), concept('entalpia', 'Entalpia'), concept('fim', 'Encerramento'),
+  ];
+  const question = (id: string, concept: string, unit: number, quote: string, extra = {}) => ({
+    id, type: 'question', concept, at: { unit, quote }, level: 'normal', prompt: `Pergunta ${id}?`,
+    expected: [`ESPERADO ${id}`], reference_answer: `Referência ${id}.`, ...extra,
+  });
+  const Q1 = question('q1', 'calor', 0, 'quente para o frio', { level: 'essencial', prompt: 'Para onde vai o calor?', retry_prompt: 'O que faz o calor parar de fluir?' });
+  const D1 = { id: 'd1', type: 'definition', concept: 'isobarico', at: { unit: 0, quote: 'define o isobárico' }, level: 'normal' };
+  const Q2 = question('q2', 'pressao', 0, 'define o isobárico');
+  const Q3 = question('q3', 'entalpia', 0, 'energia e trabalho', { level: 'extra' });
+  const Q4 = question('q4', 'fim', 1, 'encerra o material');
+  const ALL = [Q1, D1, Q2, Q3, Q4];
+
+  type CueDraft = { at: Place; [key: string]: unknown };
+  const writeCues = (request: APIRequestContext, zetel: { id: string; slug: string }, filename: string, cues: CueDraft[]) =>
+    writeScript(request, zetel, filename, (anchor) => ({
+      concepts: CONCEPTS.map((c) => ({ ...c, definitions: c.definitions.map((d) => ('at' in d ? { ...d, at: anchor(d.at as Place) } : d)) })),
+      cues: cues.map((cue) => ({ ...cue, at: anchor(cue.at) })),
+    }));
+  async function study(page: Page, request: APIRequestContext, cues: CueDraft[] = ALL) {
+    const zetel = await createZetel(request, 'Interrupções', { 'calor.md': SHORT });
+    await writeCues(request, zetel, 'calor.md', cues);
+    await openReader(page, zetel.slug, 'calor.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    const pace = page.getByLabel('Ritmo em palavras por minuto');
+    await pace.fill('350');
+    await pace.blur();
+    return zetel;
+  }
+  /** Linhas gravadas no servidor. */
+  async function rows(page: Page, request: APIRequestContext, zetel: { id: string }) {
+    const fileId = new URL(page.url()).searchParams.get('file')!;
+    const { answers } = await (await request.get(`/api/zetels/${zetel.id}/reader/${fileId}`)).json();
+    return (answers as { cueId: string; attempt: number; result: string }[]).map((a) => `${a.cueId}:${a.attempt}:${a.result}`);
+  }
+  const dialog = (page: Page, name: string | RegExp = /./) => page.getByRole('dialog', { name });
+  const field = (page: Page) => dialog(page).getByRole('textbox');
+  const button = (page: Page, name: string) => dialog(page).getByRole('button', { name, exact: true });
+  const resume = (page: Page) => page.getByRole('button', { name: 'Continuar leitura' });
+  const marker = (page: Page, name: string | RegExp) => page.getByTestId('reader-text').locator('..').getByRole('button', { name });
+  const playing = (page: Page, value: boolean) => expect(reader(page)).toHaveAttribute('data-playing', String(value));
+  const at = (page: Page, k: number) => expect(reader(page)).toHaveAttribute('data-line', String(k));
+  const answers = '**/api/zetels/*/reader/*/answers';
+
+  test('a leitura chega ao trecho, para e pergunta; responder mostra comentário e definição; Continuar retoma', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const zetel = await study(page, request, [Q1]);
+    await expect(marker(page, 'Pergunta 1: não vista')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(dialog(page, 'Pergunta')).toBeVisible();
+    await playing(page, false);
+    await at(page, 1); // a faixa fica no trecho perguntado
+    await expect(field(page)).toBeFocused();
+    for (const hidden of ['Referência q1.', 'ESPERADO', 'Energia em trânsito']) await expect(dialog(page)).not.toContainText(hidden);
+
+    await page.keyboard.type('h f vai do quente ');
+    await page.keyboard.press('ArrowDown');
+    await expect(field(page)).toHaveValue('h f vai do quente ');
+    await expect(page.getByRole('toolbar')).toBeInViewport({ ratio: 1 });
+    await at(page, 1);
+    await page.keyboard.press('Enter');
+    const status = dialog(page).getByRole('status');
+    await expect(status).toContainText('Acertou');
+    await expect(status).toContainText('ideia central');
+    await expect(dialog(page)).toContainText('Referência q1.');
+    await expect(dialog(page)).toContainText('Calor e trabalho'); // de onde veio a definição
+    await expect(button(page, 'Da fonte')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(page, 'Continuar')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Texto' })).toBeFocused();
+    await expect(line(page)).toHaveAttribute('data-text', 'Fechamento'); // retomou até a seção seguinte
+    expect(await rows(page, request, zetel)).toEqual(['q1:1:acertou']);
+
+    await page.reload();
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('PageUp');
+    await at(page, 0);
+    for (let k = 1; k <= 3; k++) {
+      await page.keyboard.press('ArrowDown');
+      await at(page, k);
+    }
+    await expect(dialog(page)).toHaveCount(0);
+    // Reabrir mostra o resultado e não grava de novo.
+    await marker(page, 'Pergunta 1: respondida, Acertou').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Acertou');
+    await expect(dialog(page)).toContainText('Referência q1.');
+    await expect(dialog(page)).toContainText('h f vai do quente');
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await at(page, 3); // o clique no marcador não move a leitura
+    expect(await rows(page, request, zetel)).toEqual(['q1:1:acertou']);
+  });
+
+  test('Esc é Pular e confirma o descarte; a pulada aceita resposta pelo marcador; trocar o resultado persiste', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const zetel = await study(page, request, [Q1]);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.type('quase');
+    await page.keyboard.press('Escape');
+    const confirm = page.getByRole('alertdialog', { name: 'Descartar sua resposta?' });
+    await expect(confirm.getByRole('button', { name: 'Voltar à resposta' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toHaveCount(0);
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue('quase');
+    await button(page, 'Pular').click();
+    await confirm.getByRole('button', { name: 'Descartar' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await playing(page, false);
+    await expect(resume(page)).toBeFocused();
+    await at(page, 1);
+    await expect(marker(page, 'Pergunta 1: pulada')).toBeVisible();
+
+    await marker(page, 'Pergunta 1: pulada').click();
+    await expect(field(page)).toHaveValue('');
+    await field(page).fill('do quente para o frio');
+    await button(page, 'Responder').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Acertou');
+    await button(page, 'Em parte').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Em parte');
+    await expect(button(page, 'Acertei')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(resume(page)).toBeFocused();
+    await page.keyboard.press('Space');
+    await playing(page, true);
+    await expect(resume(page)).toHaveCount(0);
+    expect(await rows(page, request, zetel)).toEqual(['q1:1:pulou', 'q1:1:acertou', 'q1:1:parcial']);
+    await page.reload();
+    await expect(marker(page, 'Pergunta 1: respondida, Em parte')).toBeVisible({ timeout: 60_000 });
+  });
+
+  test('saltar por cima não abre nada; ↑ também não; a mesma linha não pergunta duas vezes', async ({ page, request }) => {
+    const zetel = await study(page, request, [Q1, D1, Q2]);
+    await page.mouse.click(...await point(page, 'temperatura'));
+    await at(page, 5);
+    for (let k = 4; k >= 0; k--) {
+      await page.keyboard.press('ArrowUp');
+      await at(page, k);
+    }
+    await page.mouse.click(...await point(page, 'flui')); // vizinha: anda como a seta, mas é clique
+    await at(page, 1);
+    await page.mouse.click(...await point(page, 'constante'));
+    await at(page, 2);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(marker(page, /não vista/)).toHaveCount(3);
+    expect(await rows(page, request, zetel)).toEqual([]);
+
+    // ↓ rápido: a primeira abre e as outras teclas não passam por ela.
+    await page.keyboard.press('ArrowUp');
+    await at(page, 1);
+    await page.evaluate(() => {
+      for (let i = 0; i < 4; i++) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    await expect(dialog(page)).toContainText('Para onde vai o calor?');
+    await at(page, 1);
+
+    // O registro nunca chega ao servidor: ainda assim não reabre nesta visita.
+    await page.route(answers, (route) => route.abort());
+    await page.keyboard.press('Escape');
+    await expect(resume(page)).toBeFocused();
+    await expect(page.getByText('Não consegui guardar que você pulou')).toBeVisible();
+    await page.keyboard.press('ArrowUp');
+    await at(page, 0);
+    await page.keyboard.press('ArrowDown');
+    await at(page, 1);
+    await page.keyboard.press('ArrowDown');
+    await at(page, 2);
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  test('duas na mesma linha abrem em sequência; a frequência filtra; definição alterna e abre a longa', async ({ page, request }) => {
+    const zetel = await study(page, request, [{ ...D1, concept: 'calor' }, Q2, Q3]);
+    await page.getByLabel('Interrupções').selectOption('menos');
+    await expect(marker(page, /./)).toHaveCount(0);
+    for (let k = 1; k <= 3; k++) {
+      await page.keyboard.press('ArrowDown');
+      await at(page, k);
+    }
+    await page.getByLabel('Interrupções').selectOption('mais');
+    await expect(marker(page, /./)).toHaveCount(3);
+    await page.keyboard.press('ArrowUp');
+    await at(page, 2);
+    await page.getByRole('region', { name: 'Texto' }).focus();
+    await page.keyboard.press('ArrowDown');
+
+    await expect(dialog(page, 'Definição')).toContainText('O calor flui do corpo quente para o frio.');
+    await expect(dialog(page)).toContainText('Calor e trabalho');
+    await expect(button(page, 'Ver definição longa')).toHaveCount(0);
+    await button(page, 'Da IA').click();
+    await expect(dialog(page)).toContainText('Energia em trânsito');
+    await button(page, 'Ver definição longa').click();
+    await expect(dialog(page)).toContainText('Explicação longa do calor.');
+    await button(page, 'Continuar').click();
+    await expect(dialog(page, 'Pergunta')).toContainText('Pergunta q2?');
+    await playing(page, false); // só retoma depois da última
+    await expect(field(page)).toBeFocused();
+    await button(page, 'Não sei').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Não sei');
+    await expect(dialog(page)).toContainText('Referência q2.');
+    await button(page, 'Continuar').click();
+    await expect(dialog(page)).toContainText('Pergunta q3?'); // o relógio leu a linha seguinte
+    await at(page, 3);
+    await expect.poll(() => rows(page, request, zetel)).toEqual(['d1:1:visto', 'q2:1:nao_sei']);
+  });
+
+  test('errou volta uma vez, com a segunda pergunta, depois de duas outras', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const zetel = await study(page, request);
+    await page.keyboard.press('Space');
+    await field(page).fill('não faço ideia do caminho');
+    await button(page, 'Responder').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Errou');
+    await button(page, 'Continuar').click();
+    await expect(dialog(page, 'Definição')).toBeVisible();
+    await button(page, 'Continuar').click();
+    await expect(dialog(page)).toContainText('Pergunta q2?');
+    await field(page).fill('força por área');
+    await page.keyboard.press('Enter');
+    await expect(dialog(page).getByRole('status')).toContainText('Acertou');
+    await button(page, 'Continuar').click();
+    await expect(dialog(page, 'De volta a esta ideia')).toContainText('O que faz o calor parar de fluir?');
+    await at(page, 3);
+    await field(page).fill('não faço ideia');
+    await page.keyboard.press('Enter');
+    await expect(dialog(page).getByRole('status')).toContainText('Errou');
+    await button(page, 'Continuar').click();
+    await expect(dialog(page)).toContainText('Pergunta q4?'); // fim: a de antes não insiste
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(resume(page)).toHaveCount(0); // não há mais o que ler
+    await expect.poll(() => rows(page, request, zetel)).toEqual(['q1:1:errou', 'd1:1:visto', 'q2:1:acertou', 'q1:2:errou', 'q4:1:pulou']);
+  });
+
+  test('no fim do material volta tudo o que ficou em aberto, uma vez cada', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const zetel = await study(page, request, [Q1, Q4]);
+    await page.keyboard.press('Space');
+    await button(page, 'Não sei').click();
+    await button(page, 'Continuar').click();
+    await expect(dialog(page)).toContainText('Pergunta q4?');
+    await button(page, 'Não sei').click();
+    await button(page, 'Continuar').click();
+    await expect(dialog(page)).toContainText('O que faz o calor parar de fluir?');
+    // Pular a volta também a encerra, mesmo antes de o servidor confirmar.
+    await page.route(answers, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog(page, 'De volta a esta ideia')).toContainText('Pergunta q4?');
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect.poll(() => rows(page, request, zetel)).toEqual(['q1:1:nao_sei', 'q4:1:nao_sei', 'q1:2:pulou', 'q4:2:pulou']);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(dialog(page)).toHaveCount(0);
+    await playing(page, false);
+  });
+
+  test('falhas: a resposta digitada fica, dá para tentar de novo e a autoavaliação grava', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const zetel = await study(page, request, [Q1, Q2]);
+    await page.keyboard.press('Space');
+    await field(page).fill('do quente para o frio');
+    await page.route(answers, (route) => route.abort());
+    await button(page, 'Responder').click();
+    await expect(dialog(page).getByRole('alert')).toContainText('Sem conexão');
+    await expect(field(page)).toHaveValue('do quente para o frio');
+    await page.unroute(answers);
+    await page.route(answers, (route) => route.fulfill({ status: 500, body: 'quebrou' }));
+    await button(page, 'Tentar de novo').click();
+    await expect(dialog(page).getByRole('alert')).toContainText('Não consegui guardar');
+    await page.unroute(answers);
+    await page.route(answers, (route) => route.fulfill({ status: 409, json: { error: 'A primeira tentativa ainda não foi respondida.' } }));
+    await button(page, 'Tentar de novo').click();
+    await expect(dialog(page).getByRole('alert')).toContainText('A primeira tentativa');
+    await expect(field(page)).toHaveValue('do quente para o frio');
+
+    // A IA falhou: referência à vista e o Igor decide.
+    await page.unroute(answers);
+    await page.route(answers, (route) => route.fulfill({ json: { answer: null, reference: 'Referência q1.' } }), { times: 1 });
+    await button(page, 'Tentar de novo').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Não consegui avaliar agora');
+    await expect(dialog(page)).toContainText('Referência q1.');
+    await expect(dialog(page)).toContainText('do quente para o frio');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await button(page, 'Em parte').click();
+    await expect(dialog(page).getByRole('status')).toContainText('Em parte');
+    expect(await rows(page, request, zetel)).toEqual(['q1:1:parcial']);
+    await button(page, 'Continuar').click();
+
+    // Fechada durante a avaliação: a resposta atrasada não mexe na tela, e o texto volta pelo marcador.
+    await expect(dialog(page)).toContainText('Pergunta q2?');
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(answers, async (route) => {
+      await held;
+      await route.fulfill({ json: { answer: null, reference: 'Referência q2.' } });
+    }, { times: 1 });
+    await field(page).fill('força por área');
+    await page.keyboard.press('Enter');
+    await expect(dialog(page).getByRole('status')).toContainText('Lendo sua resposta');
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await marker(page, /Pergunta 1/).click();
+    await expect(dialog(page)).toContainText('Para onde vai o calor?');
+    release();
+    await expect(page.getByText('Não consegui avaliar sua resposta')).toBeAttached();
+    await expect(dialog(page)).toContainText('Para onde vai o calor?');
+    await expect(dialog(page)).not.toContainText('Referência q2.');
+    await page.keyboard.press('Escape');
+    await marker(page, 'Pergunta 2: não vista').click();
+    await expect(field(page)).toHaveValue('força por área');
+
+    // O item saiu do roteiro enquanto a janela estava aberta.
+    await writeCues(request, zetel, 'calor.md', [Q1]);
+    await button(page, 'Responder').click();
+    await expect(dialog(page).getByRole('alert')).toContainText('saiu do roteiro');
+    await expect(field(page)).toHaveValue('força por área');
+    await expect(marker(page, /Pergunta 2/)).toHaveCount(0);
+  });
+
+  test('com a janela aberta, nenhuma tecla ou botão de fora move a leitura; o trecho continua à vista', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await study(page, request, [{ ...Q1, prompt: `Para onde vai o calor? ${'Considere também o caso em que os dois corpos se tocam. '.repeat(12)}` }]);
+    await page.keyboard.press('Space');
+    await expect(field(page)).toBeFocused();
+    for (const name of ['Ler', 'Próxima linha', 'Próxima seção']) {
+      await expect(page.getByRole('toolbar').getByRole('button', { name, exact: true })).toBeDisabled();
+    }
+    await page.getByLabel('Aumentar texto').focus();
+    for (const key of ['Space', 'ArrowDown', 'PageDown', 'h']) {
+      if (key !== 'Space') await page.keyboard.press(key);
+      else await page.getByRole('region', { name: 'Texto' }).press(key);
+    }
+    await page.mouse.click(...await point(page, 'flui'));
+    await at(page, 1);
+    await playing(page, false);
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    await expect(page.getByRole('toolbar')).toBeInViewport();
+
+    for (const [width, height] of [[1440, 900], [390, 800], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(async () => {
+        const main = (await page.getByRole('region', { name: 'Texto' }).boundingBox())!;
+        const box = (await dialog(page).boundingBox())!;
+        const passage = (await line(page).boundingBox())!;
+        return box.x >= main.x && box.x + box.width <= main.x + main.width + 1 && box.y + box.height <= main.y + main.height + 1
+          && passage.y >= main.y && passage.y + passage.height <= box.y + 1;
+      }, { message: `${width}x${height}` }).toBe(true);
+      await expect(button(page, 'Responder')).toBeInViewport({ ratio: 1 });
+      await field(page).scrollIntoViewIfNeeded();
+      await expect(field(page)).toBeInViewport();
+    }
+    // Teclado de toque: a área visível encolhe, e a página não.
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport!, 'height', { configurable: true, get: () => 340 });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await expect.poll(async () => {
+      const box = (await button(page, 'Responder').boundingBox())!;
+      return box.y + box.height;
+    }).toBeLessThanOrEqual(340);
+    await expect(button(page, 'Pular')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('PDF: a última linha da página pergunta antes de virar; Continuar vira', async ({ page, request }) => {
+    const zetel = await createZetel(request, 'Interrupções PDF', {
+      'livro.pdf': buildFixturePdf({ pages: [['O calor flui do corpo quente', 'para o corpo frio.'], ['Segunda pagina comeca.', 'Fim do livro.']] }),
+    });
+    await writeScript(request, zetel, 'livro.pdf', (anchor) => ({
+      concepts: [concept('calor', 'Calor', [{ origin: 'fonte', short: 'para o corpo frio', at: anchor({ unit: 0, quote: 'para o corpo frio' }) }])],
+      cues: [{ ...Q1, at: anchor({ unit: 0, quote: 'quente para o corpo frio' }) }],
+    }));
+    await openReader(page, zetel.slug, 'livro.pdf');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('ArrowDown');
+    await at(page, 1);
+    await page.keyboard.press('ArrowDown');
+    await expect(dialog(page)).toBeVisible();
+    await expect(reader(page)).toHaveAttribute('data-unit', '0');
+    await button(page, 'Não sei').click();
+    await expect(dialog(page)).toContainText('Página 1');
+    await button(page, 'Continuar').click();
+    await expect(line(page)).toHaveAttribute('data-text', 'Segunda pagina comeca.');
+    // Sem mais interrupções, a pendente volta no fim.
+    await expect(dialog(page, 'De volta a esta ideia')).toBeVisible();
+    await expect(line(page)).toHaveAttribute('data-text', 'Fim do livro.');
+  });
+
+  /** Meio de uma palavra única do texto, já à vista. */
+  async function point(page: Page, text: string): Promise<[number, number]> {
+    const word = (await screenWords(page)).find((w) => w.text === text)!;
+    return [word.left + 5, (word.top + word.bottom) / 2];
+  }
 });
 
 test('fórmula hostil dentro de link não cobre os controles', async ({ page, request }) => {

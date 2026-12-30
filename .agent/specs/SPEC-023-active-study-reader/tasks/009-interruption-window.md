@@ -1,14 +1,18 @@
 ---
 id: "009"
 title: "Janela de interrupção"
-status: DRAFT
+status: DONE
 blocked_by: ["008"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: STANDARD
+profile_justification: "Tela nova sobre a leitura, sem banco nem servir arquivos; perfil planejado."
+validation: PASS
+validated_at: "2026-12-30T18:53:58.090Z"
 ---
 
 ## Objetivo

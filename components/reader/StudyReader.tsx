@@ -1,18 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { bandLines, lineAtWord, scrollPlacement } from '@/lib/reader-core';
 import { activeVisual, locateCues, type ClientCue, type ClientScript, type ClientVisual } from '@/lib/reader-cues';
 import type { ReaderSourceFailure, ReaderUnit } from '@/lib/reader-source';
-import type { ReadingProgress } from '@/lib/study-progress-service';
+import { dueCues, LEVELS, pendingRetry } from '@/lib/study-flow';
+import type { ReadingProgress, StudyAnswer } from '@/lib/study-progress-service';
 import { READER_PREFS, readUiPref, writeUiPref, type ReaderPrefs } from '@/lib/ui-prefs';
 import type { ReaderLine } from '@/types/study-reader';
+import { CueMarkers } from './CueMarkers';
+import { DefinitionCard, type PlaceOf } from './DefinitionCard';
+import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { useReadingClock } from './hooks/useReadingClock';
 import { useReadingProgress } from './hooks/useReadingProgress';
+import { useStudyAnswers, type AnswerAction, type AnswerReply } from './hooks/useStudyAnswers';
 import { MarkdownText } from './MarkdownText';
+import { QuestionCard, type Grade } from './QuestionCard';
 import { ReaderBar } from './ReaderBar';
 import { VisualStage } from './VisualStage';
 import './reader.css';
@@ -28,6 +34,8 @@ interface Source {
   /** Ausente no PDF só de imagens. */
   script?: ClientScript;
   progress: ReadingProgress | null;
+  /** Ausente no PDF só de imagens. */
+  answers?: StudyAnswer[];
 }
 
 type Load =
@@ -47,6 +55,18 @@ interface Measured {
   lines: ReaderLine[];
   failed?: boolean;
 }
+/** Respiro entre o trecho, a janela e as bordas. */
+const WINDOW_GAP = 14;
+/** O trecho sobe até caber nesta parte de cima da tela; o resto é da janela. */
+const PASSAGE_ZONE = 0.3;
+/** Altura que a janela não cede ao trecho; a mesma de `.iw-place-slot`. */
+const WINDOW_MIN = 300;
+const LATE_FAILURE = 'Não consegui avaliar sua resposta; ela espera por você no marcador da pergunta';
+const LOST_RECORD: Partial<Record<AnswerAction, string>> = {
+  skip: 'Não consegui guardar que você pulou este item',
+  seen: 'Não consegui guardar que você viu esta definição',
+  correct: 'Não consegui trocar o resultado',
+};
 const NO_LINES: ReaderLine[] = [];
 const NO_CUES: ClientCue[] = [];
 
@@ -58,6 +78,16 @@ interface Position {
   kind: 'step' | 'jump';
   /** Abertura em que a unidade guardada não existe mais. */
   restarted?: boolean;
+}
+
+/** Interrupção na janela ou à espera dela. */
+interface OpenItem {
+  cueId: string;
+  attempt: 1 | 2;
+  /** O que já valia ao abrir. */
+  row: StudyAnswer | null;
+  /** Aberta pelo marcador da margem: o trecho é o dela, não o da leitura. */
+  byMarker?: boolean;
 }
 
 /** Posição guardada; sem ela, ou se a unidade sumiu, o começo. */
@@ -109,10 +139,35 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     { pos: null, top: 0, viewTop: 0, linesSinceScroll: 0, blankUnit: null });
 
   const url = `/api/zetels/${zetelId}/reader/${fileId}`;
+  // Perdidos de todas as unidades já abertas: a contagem não diminui ao virar a página.
+  const [lostIds, setLostIds] = useState<string[]>([]);
+  const { answers, setAnswers, send } = useStudyAnswers(`${url}/answers`,
+    (cueId) => setLostIds((now) => (now.includes(cueId) ? now : [...now, cueId])));
+  const [queue, setQueue] = useState<OpenItem[]>([]);
+  const item = queue.at(0) ?? null;
+  const shownItem = useRef(item);
+  useEffect(() => {
+    shownItem.current = item;
+  });
+  /** O que já abriu nesta visita, como puladas: um registro pendente ou perdido não reabre o item. */
+  const opened = useRef<StudyAnswer[]>([]);
+  /** Respostas digitadas que o servidor ainda não guardou, por item e tentativa. */
+  const drafts = useRef(new Map<string, string>());
+  /** Posição cuja linha já foi lida e já interrompeu: seguir dali é ir para a próxima. */
+  const readAt = useRef<Position | null>(null);
+  /** Posição em que a janela fechou sem retomar. */
+  const [stoppedAt, setStoppedAt] = useState<Position | null>(null);
+  const [answerNotice, setAnswerNotice] = useState<string | null>(null);
+  const resumeRef = useRef<HTMLButtonElement>(null);
+  const keyboard = useKeyboardInset(rootRef, item !== null);
+
   const show = useCallback((next: Load) => {
-    if (next.status === 'ready') setPos(openingPosition(next.source));
+    if (next.status === 'ready') {
+      setPos(openingPosition(next.source));
+      setAnswers(next.source.answers ?? []);
+    }
     setLoad(next);
-  }, []);
+  }, [setAnswers]);
   async function reload() {
     setLoad({ status: 'loading' });
     show(await fetchSource(url));
@@ -186,8 +241,6 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     () => locateCues(current && !current.failed ? cues : NO_CUES, unitId, current?.lines ?? NO_LINES),
     [cues, unitId, current],
   );
-  // Perdidos de todas as unidades já abertas: a contagem não diminui ao virar a página.
-  const [lostIds, setLostIds] = useState<string[]>([]);
   const newlyLost = lost.filter((id) => !lostIds.includes(id));
   if (newlyLost.length) setLostIds([...lostIds, ...newlyLost]);
   // Item perdido some do roteiro inteiro, como no servidor: não reaparece na unidade seguinte.
@@ -212,12 +265,101 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     setPos({ unit, word: at, kind: 'jump' });
   }
 
+  const unitEnds = k + 1 >= lines.length;
+  const atEnd = unitEnds && !units[pos.unit + 1];
+
   function moveLine(dir: 1 | -1) {
     if (!current) return; // página carregando: sem linhas ainda, a seta pularia a página inteira
-    if (line && dir > 0) markRead(line.wordStart / wordCount, (line.wordStart + line.words) / wordCount);
+    if (dir > 0) readLine();
+    else step(-1);
+  }
+
+  function step(dir: 1 | -1) {
     const next = lines[k + dir];
     if (next) setPos({ unit: pos.unit, word: next.wordStart, kind: 'step' });
     else openUnit(pos.unit + dir, dir > 0 ? 0 : Infinity);
+  }
+
+  /** A linha atual foi lida, pelo relógio ou por ↓: interrompe, se houver o que perguntar, ou segue. */
+  function readLine() {
+    if (shownItem.current) return; // a janela já abriu, e esta tecla veio antes do novo render
+    if (line) markRead(line.wordStart / wordCount, (line.wordStart + line.words) / wordCount);
+    const items = readAt.current === pos ? [] : interruptions();
+    if (!items.length) return step(1);
+    readAt.current = pos;
+    openItems(items);
+  }
+
+  /** Só itens que o roteiro ainda tem: um removido em aberto barraria todas as voltas seguintes. */
+  const knownAnswers = () => [...answers, ...opened.current].filter(({ cueId }) => placedCues.some(({ id }) => id === cueId));
+
+  function retryItem(end: boolean): OpenItem[] {
+    const cueId = pendingRetry(knownAnswers(), end);
+    return cueId ? [{ cueId, attempt: 2, row: null }] : [];
+  }
+
+  function interruptions(): OpenItem[] {
+    const done = new Set(knownAnswers().map(({ cueId }) => cueId));
+    const due = dueCues(placedCues, located, k, prefs.density, done);
+    if (due.length) return due.map((cueId) => ({ cueId, attempt: 1, row: null }));
+    return unitEnds || lines[k + 1].para ? retryItem(atEnd) : [];
+  }
+
+  function openItems(items: OpenItem[]) {
+    pause();
+    setAnswerNotice(null);
+    for (const { cueId, attempt } of items) {
+      const cue = cues.find(({ id }) => id === cueId);
+      if (!cue || cue.type === 'visual') continue;
+      opened.current.push({ id: Infinity, cueId, conceptId: cue.concept, attempt, result: 'pulou', answer: null, comment: null });
+    }
+    shownItem.current = items[0];
+    setQueue(items);
+  }
+
+  function openMarker(cueId: string) {
+    const rows = answers.filter((a) => a.cueId === cueId);
+    const attempt = drafts.current.has(`${cueId}:2`) || rows.some((a) => a.attempt === 2) ? 2 : 1;
+    openItems([{ cueId, attempt, row: rows.findLast((a) => a.attempt === attempt) ?? null, byMarker: true }]);
+  }
+
+  /** Fecha a janela; a próxima da fila abre antes de a leitura voltar. */
+  function closeItem(resume: boolean) {
+    const rest = queue.slice(1);
+    const ended = atEnd && readAt.current === pos;
+    const next = rest.length || !ended ? rest : retryItem(true);
+    if (next.length && !rest.length) return openItems(next);
+    setQueue(next);
+    if (next.length) return;
+    if (resume && !ended) start();
+    if (!resume && !ended && guided) setStoppedAt(pos); // o botão que aparece recebe o foco
+    else scrollRef.current?.focus({ preventScroll: true });
+  }
+
+  /** Começa ou retoma a leitura. */
+  function start() {
+    if (readAt.current === pos) step(1);
+    setStoppedAt(null);
+    setPlaying(true);
+  }
+
+  async function sendAnswer({ cueId, attempt }: OpenItem, action: AnswerAction, extra?: { text?: string; result?: Grade }): Promise<AnswerReply> {
+    const closed = () => shownItem.current?.cueId !== cueId;
+    try {
+      const reply = await send({ cueId, attempt, action, ...extra });
+      if (reply.answer) drafts.current.delete(`${cueId}:${attempt}`);
+      else if (closed()) setAnswerNotice(LATE_FAILURE);
+      return reply;
+    } catch (error) {
+      if (closed()) setAnswerNotice(LOST_RECORD[action] ?? LATE_FAILURE);
+      throw error;
+    }
+  }
+
+  /** Registro que não segura a janela. A falha vira aviso em `sendAnswer`. */
+  function record(done: OpenItem, action: 'skip' | 'seen') {
+    if (!placedCues.some(({ id }) => id === done.cueId)) return; // saiu do roteiro com a janela aberta
+    void sendAnswer(done, action).catch(() => {});
   }
 
   /**
@@ -258,8 +400,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     lines, k, playing: playing && current !== null, wpm: prefs.wpm,
     onLineRead: () => {
       if (!line) markRead(0, 1);
-      moveLine(1);
-      if (k + 1 >= lines.length && !units[pos.unit + 1]) pause();
+      readLine();
+      if (atEnd) pause();
     },
   });
 
@@ -311,6 +453,33 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, pos]);
 
+  // A janela fica logo abaixo do trecho, e o texto sobe se for preciso abrir espaço.
+  const passage = item?.byMarker ? located.find(({ id }) => id === item.cueId)?.endLine ?? k : k;
+  const [windowTop, setWindowTop] = useState(0);
+  useLayoutEffect(() => {
+    const view = scrollRef.current;
+    const page = pageRef.current;
+    if (!item || !view || !page || !current) return;
+    const box = lines[passage]?.box;
+    if (!box) return setWindowTop(WINDOW_GAP);
+    const offset = page.getBoundingClientRect().top - view.getBoundingClientRect().top;
+    const below = offset + Math.max(box.top + box.height, passage === k ? Math.min(bandBottom, box.top + 3 * box.height) : 0);
+    const zone = Math.min(PASSAGE_ZONE * view.clientHeight, view.clientHeight - WINDOW_MIN - WINDOW_GAP);
+    const wanted = Math.min(below - zone, offset + box.top - WINDOW_GAP);
+    const by = offset + box.top < WINDOW_GAP ? offset + box.top - WINDOW_GAP : Math.max(0, wanted);
+    const target = Math.max(0, Math.min(view.scrollTop + by, view.scrollHeight - view.clientHeight));
+    setWindowTop(below - (target - view.scrollTop) + WINDOW_GAP);
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    view.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+    // Abrir outro item ou medir de novo reposiciona; rolar o texto com a janela aberta é livre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item, current]);
+
+  const offerResume = stoppedAt === pos && !playing && !item;
+  useEffect(() => {
+    if (offerResume) resumeRef.current?.focus({ preventScroll: true });
+  }, [offerResume]);
+
   function onTextClick(e: MouseEvent<HTMLDivElement>) {
     const page = e.currentTarget;
     const link = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
@@ -318,6 +487,10 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     if (link && /^(https?|mailto):/i.test(href)) {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      return;
+    }
+    if (item) { // a leitura espera a janela
+      if (link) e.preventDefault();
       return;
     }
     let x = e.clientX;
@@ -338,11 +511,11 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   }
 
   function resumeFromScene() {
-    if (guided) setPlaying(true);
+    if (guided) start();
     scrollRef.current?.focus({ preventScroll: true });
   }
 
-  const togglePlay = () => (playing ? pause() : setPlaying(true));
+  const togglePlay = () => (playing ? pause() : start());
 
   // Sem lista de dependências: o atalho sempre enxerga a posição e as preferências do último render.
   useEffect(() => {
@@ -369,7 +542,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       const target = e.target instanceof Element ? e.target : null;
       if (!run || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if (target?.closest('input, textarea, select, [contenteditable]')) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
+      // Com a janela aberta, onde quer que o foco esteja: a leitura só volta por ela.
+      if (item || document.querySelector('[aria-modal="true"]')) return;
       // Botão com foco (só por teclado): Espaço aciona o botão, não a leitura.
       if (e.key === ' ' && target?.closest('button')) return;
       e.preventDefault();
@@ -413,7 +587,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
   }
 
   const unit = units[pos.unit];
-  const notice = saveFailed ? 'Não consegui guardar sua posição'
+  const notice = answerNotice ? answerNotice
+    : saveFailed ? 'Não consegui guardar sua posição'
     : pos.restarted ? 'O material mudou; recomecei do início'
     : shrunk ? 'O material mudou; continuei do fim deste trecho'
     : null;
@@ -424,10 +599,14 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
       lostTotal === 1 && '1 item do roteiro perdeu o lugar',
       lostTotal > 1 && `${lostTotal} itens do roteiro perderam o lugar`,
     ].filter(Boolean).join('. ');
+  const openCue = item && cues.find(({ id }) => id === item.cueId);
+  const placeOf: PlaceOf = (at) => ('page' in at ? `Página ${at.page}` : units.find((u) => u.unit === at.anchor)?.label ?? null);
   return (
     <section
       ref={rootRef}
-      className={`study-reader${barHidden ? ' study-reader--bar-hidden' : ''}`}
+      className={['study-reader', barHidden && 'study-reader--bar-hidden', item && 'study-reader--interrupted',
+        keyboard > 0 && 'study-reader--keyboard'].filter(Boolean).join(' ')}
+      style={keyboard > 0 ? { paddingBottom: keyboard } : undefined}
       aria-label={`Leitura: ${source.file.filename}`}
       data-testid="study-reader"
       data-playing={playing}
@@ -444,6 +623,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
         unitIndex={pos.unit}
         unitCount={units.length}
         guided={guided}
+        locked={item !== null}
+        interruptions={cues.some(({ type }) => type !== 'visual')}
         playing={playing}
         prefs={prefs}
         onPrefs={updatePrefs}
@@ -477,6 +658,8 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
                     style={{ top: line.box.top, height: line.box.height }} />
                 </>
               )}
+              <CueMarkers cues={placedCues} located={located} lines={lines} levels={LEVELS[prefs.density]} answers={answers}
+                disabled={item !== null} onOpen={openMarker} />
               {isPdf ? (
                 <PdfText key={pdfTry} url={`/api/zetels/${zetelId}/files/${fileId}/pdf`} pageNumber={unit.pageNumber!}
                   zoom={prefs.zoom} onLines={onLines} onFail={onFail} />
@@ -486,9 +669,59 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
             </div>
           </div>
           <div className="reader-toast" role="status">{notice && <p>{notice}</p>}</div>
+          {offerResume && (
+            <button ref={resumeRef} type="button" className="btn primary reader-resume" onClick={() => {
+              start();
+              scrollRef.current?.focus({ preventScroll: true });
+            }}>
+              Continuar leitura
+            </button>
+          )}
+          {item && openCue && openCue.type !== 'visual' && script?.status === 'ok' && (
+            <div className="iw-place-slot" style={{ '--iw-below': `${windowTop}px` } as CSSProperties}>
+              {openCue.type === 'question' ? (
+                <QuestionCard
+                  key={`${item.cueId}:${item.attempt}`}
+                  prompt={(item.attempt === 2 && openCue.retry_prompt) || openCue.prompt}
+                  returning={item.attempt === 2}
+                  row={item.row}
+                  concept={script.concepts.find(({ id }) => id === openCue.concept)!}
+                  placeOf={placeOf}
+                  draft={drafts.current.get(`${item.cueId}:${item.attempt}`) ?? ''}
+                  onDraft={(text) => drafts.current.set(`${item.cueId}:${item.attempt}`, text)}
+                  send={(action, extra) => sendAnswer(item, action, extra)}
+                  onSkip={() => {
+                    drafts.current.delete(`${item.cueId}:${item.attempt}`);
+                    record(item, 'skip');
+                    closeItem(false);
+                  }}
+                  onClose={() => closeItem(false)}
+                  onContinue={() => closeItem(true)}
+                  actions={null}
+                />
+              ) : (
+                <DefinitionCard
+                  key={item.cueId}
+                  concept={script.concepts.find(({ id }) => id === openCue.concept)!}
+                  placeOf={placeOf}
+                  seen={item.row?.result === 'visto'}
+                  onSkip={() => {
+                    if (item.row?.result !== 'visto') record(item, 'skip');
+                    closeItem(false);
+                  }}
+                  onContinue={() => {
+                    if (item.row?.result !== 'visto') record(item, 'seen');
+                    closeItem(true);
+                  }}
+                  actions={null}
+                />
+              )}
+            </div>
+          )}
         </div>
         <aside className={`reader-side${visual ? ' reader-side--visual' : ''}`} aria-label="Visual do trecho">
           <VisualStage cue={visual} assets={`${url}/assets`} playing={playing} onInteract={pause} onResume={resumeFromScene}
+            canResume={!item && !offerResume}
             label={script && script.status !== 'none' ? unit.label : 'Este material ainda não tem roteiro'} />
           {scriptNotice && <p className="reader-script-notice" role="status">{scriptNotice}</p>}
         </aside>

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { ReaderPrefs } from '@/lib/ui-prefs';
+import { Icon } from './icons';
 
 /** Depois de escolher um valor com o mouse, devolve o teclado aos atalhos da leitura. */
 function releaseMouseFocus(el: HTMLElement) {
@@ -24,8 +25,6 @@ function IconButton({ label, keys, onClick, disabled, children }: {
   );
 }
 
-const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" aria-hidden><path d={d} /></svg>;
-
 export function ReaderBar(props: {
   filename: string;
   backHref: string;
@@ -36,6 +35,10 @@ export function ReaderBar(props: {
   unitCount: number;
   /** `false`: sem texto para guiar; ler e andar por linha ficam desligados. */
   guided: boolean;
+  /** Janela de interrupção aberta: a leitura só anda por ela. */
+  locked: boolean;
+  /** O roteiro tem perguntas ou definições. */
+  interruptions: boolean;
   playing: boolean;
   prefs: ReaderPrefs;
   onPrefs(patch: Partial<ReaderPrefs>): void;
@@ -45,7 +48,7 @@ export function ReaderBar(props: {
   onFullscreen(): void;
   onHide(): void;
 }) {
-  const { prefs, onPrefs, guided, playing, unitName, unitIndex, unitCount } = props;
+  const { prefs, onPrefs, guided, locked, playing, unitName, unitIndex, unitCount } = props;
   // Só em tela estreita: os ajustes ficam recolhidos atrás de um botão.
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -58,24 +61,24 @@ export function ReaderBar(props: {
           <Icon d="M10 12L6 8l4-4" />
         </Link>
         <button type="button" className="reader-play" aria-keyshortcuts="Space" title="Espaço"
-          onClick={props.onTogglePlay} disabled={!guided}>
+          onClick={props.onTogglePlay} disabled={!guided || locked}>
           <svg viewBox="0 0 16 16" aria-hidden>
             <path d={playing ? 'M5 3.5v9M11 3.5v9' : 'M5 3.2v9.6l7.5-4.8z'} />
           </svg>
           {playing ? 'Pausar' : 'Ler'}
         </button>
         <div className="reader-group">
-          <IconButton label="Linha anterior" keys="↑" onClick={() => props.onLine(-1)} disabled={!guided}><Icon d="M8 13V3M4 7l4-4 4 4" /></IconButton>
-          <IconButton label="Próxima linha" keys="↓" onClick={() => props.onLine(1)} disabled={!guided}><Icon d="M8 3v10M4 9l4 4 4-4" /></IconButton>
+          <IconButton label="Linha anterior" keys="↑" onClick={() => props.onLine(-1)} disabled={!guided || locked}><Icon d="M8 13V3M4 7l4-4 4 4" /></IconButton>
+          <IconButton label="Próxima linha" keys="↓" onClick={() => props.onLine(1)} disabled={!guided || locked}><Icon d="M8 3v10M4 9l4 4 4-4" /></IconButton>
         </div>
         <div className="reader-group reader-unit">
-          <IconButton label={`${unitName} anterior`} keys="PgUp" onClick={() => props.onUnit(-1)} disabled={unitIndex === 0}>
+          <IconButton label={`${unitName} anterior`} keys="PgUp" onClick={() => props.onUnit(-1)} disabled={locked || unitIndex === 0}>
             <Icon d="M10 12L6 8l4-4" />
           </IconButton>
           <span className="reader-unit-label" title={props.unitLabel} aria-live="polite">
             <span>{props.unitLabel}</span> <small>{unitIndex + 1}/{unitCount}</small>
           </span>
-          <IconButton label={`Próxima ${unitName.toLowerCase()}`} keys="PgDn" onClick={() => props.onUnit(1)} disabled={unitIndex === unitCount - 1}>
+          <IconButton label={`Próxima ${unitName.toLowerCase()}`} keys="PgDn" onClick={() => props.onUnit(1)} disabled={locked || unitIndex === unitCount - 1}>
             <Icon d="M6 4l4 4-4 4" />
           </IconButton>
         </div>
@@ -114,6 +117,12 @@ export function ReaderBar(props: {
             <option value="every:1">Rolar a cada linha</option>
             {[3, 5, 10].map((n) => <option key={n} value={`every:${n}`}>Rolar a cada {n} linhas</option>)}
             <option value="manual">Rolagem manual</option>
+          </select>
+          <select aria-label="Interrupções" title="Interrupções" disabled={!props.interruptions} value={prefs.density}
+            onChange={(e) => { onPrefs({ density: e.target.value as ReaderPrefs['density'] }); releaseMouseFocus(e.target); }}>
+            <option value="menos">Interrupções: Menos</option>
+            <option value="normal">Interrupções: Normal</option>
+            <option value="mais">Interrupções: Mais</option>
           </select>
           <div className="reader-group" role="group" aria-label="Tamanho do texto">
             <IconButton label="Diminuir texto" keys="[" onClick={() => onPrefs({ zoom: prefs.zoom - 0.1 })} disabled={prefs.zoom <= 0.7}>

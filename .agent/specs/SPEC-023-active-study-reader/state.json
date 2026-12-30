@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 62,
+  "revision": 68,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -114,10 +114,15 @@
     {
       "id": "009",
       "title": "Janela de interrupção",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "008"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Tela nova sobre a leitura, sem banco nem servir arquivos; perfil planejado.",
+      "reviews_requested": 1,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "010",
@@ -155,24 +160,24 @@
     }
   ],
   "session": {
-    "id": "task-008-20261230",
+    "id": "task-009-20261230",
     "agent": "claude-code",
-    "task_id": "008",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-30T17:50:58.947Z",
+    "task_id": "009",
+    "status": "DONE",
+    "started_at": "2026-12-30T18:03:39.938Z",
     "execution_profile": "STANDARD",
-    "profile_justification": "Avaliacao e gravacao em tabela que ja existe, sem migration; perfil planejado.",
+    "profile_justification": "Tela nova sobre a leitura, sem banco nem servir arquivos; perfil planejado.",
     "reviews_requested": 1,
-    "validating_at": "2026-12-30T17:56:50.633Z",
+    "validating_at": "2026-12-30T18:43:23.403Z",
     "validation_result": "PASS",
-    "fixed_point": "00d99b2f1a98d0f6c8ea3018672f805e09eb744e80c2e9fa8eeece5b87644516",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/008-aggregate.json",
-    "aggregated_at": "2026-12-30T18:02:58.718Z",
+    "fixed_point": "310704e56bb96faebd2aff46528056dd3121d76b59bef03336351f98a5a68990",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/009-aggregate.json",
+    "aggregated_at": "2026-12-30T18:58:02.184Z",
     "review_result": {
       "engineering-quality": "PASS"
     },
-    "reviewing_at": "2026-12-30T17:59:20.665Z",
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/008-validation.json",
+    "reviewing_at": "2026-12-30T18:53:58.090Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/009-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -183,6 +188,13 @@
           "run",
           "tests/unit/reader",
           "tests/integration/reader"
+        ]
+      },
+      {
+        "category": "integration",
+        "argv": [
+          "pnpm",
+          "test:e2e:curator"
         ]
       },
       {
@@ -208,12 +220,9 @@
         ]
       }
     ],
-    "done_at": "2026-12-30T18:02:59.063Z",
+    "done_at": "2026-12-30T18:58:02.543Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-30T18:03:01.570Z",
-    "delivery_commit": "a3f58058579f9e4fdefb5f0920761bc450dddd83",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/008-answers-a3f5805.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

@@ -23,6 +23,8 @@ interface SceneControls {
   playing: boolean;
   /** Mexeram na cena: a leitura precisa parar. */
   onInteract(): void;
+  /** `false`: outro lugar da tela já decide quando a leitura volta. */
+  canResume: boolean;
   /** Retoma a leitura e devolve o teclado ao texto. */
   onResume(): void;
 }
@@ -63,7 +65,7 @@ function Picture({ cue, src }: { cue: ClientVisual; src: string }) {
   );
 }
 
-function Scene({ cue, src, playing, onInteract, onResume }: SceneControls & { cue: ClientVisual; src: string }) {
+function Scene({ cue, src, playing, canResume, onInteract, onResume }: SceneControls & { cue: ClientVisual; src: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [late, setLate] = useState(false);
@@ -129,7 +131,7 @@ function Scene({ cue, src, playing, onInteract, onResume }: SceneControls & { cu
           : <p className="visual-wait" role="status">Carregando a animação…</p>)}
       </div>
       <div className="visual-actions">
-        {touched && !playing && <button type="button" className="btn primary" onClick={onResume}>Continuar leitura</button>}
+        {touched && !playing && canResume && <button type="button" className="btn primary" onClick={onResume}>Continuar leitura</button>}
         {ready && !left && reduced && (
           <button type="button" className="btn" onClick={(e) => {
             send({ type: 'zetel:play' });

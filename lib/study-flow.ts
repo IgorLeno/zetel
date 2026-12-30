@@ -7,7 +7,8 @@ import type { ReaderPrefs } from './ui-prefs';
 
 export type Density = ReaderPrefs['density'];
 
-const LEVELS: Record<Density, Level[]> = {
+/** Níveis que cada frequência mostra. */
+export const LEVELS: Record<Density, Level[]> = {
   menos: ['essencial'],
   normal: ['essencial', 'normal'],
   mais: ['essencial', 'normal', 'extra'],
