@@ -1,14 +1,14 @@
 ---
 id: "007"
 title: "Visual ao lado do texto"
-status: DONE
+status: SESSION_CLOSED
 blocked_by: ["006"]
 writer: null
 reviewer: null
-commit: null
+commit: 28db284
 push: null
 review_result: PASS
-handoff: null
+handoff: .agent/specs/SPEC-023-active-study-reader/handoffs/007-script-visuals-28db284.md
 execution_profile: FULL
 profile_justification: "Serve HTML e imagens do vault; perfil planejado."
 validation: PASS
