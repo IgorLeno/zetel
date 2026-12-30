@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 39,
+  "revision": 47,
   "spec": {
     "id": "SPEC-023-active-study-reader",
     "kind": "full",
@@ -75,10 +75,15 @@
     {
       "id": "006",
       "title": "Formato e validação do roteiro",
-      "status": "DRAFT",
+      "status": "DONE",
       "blocked_by": [
         "005"
-      ]
+      ],
+      "execution_profile": "STANDARD",
+      "profile_justification": "Leitura e validacao de JSON do vault, sem banco nem servir arquivos; perfil planejado.",
+      "reviews_requested": 1,
+      "validation": "PASS",
+      "review_result": "PASS"
     },
     {
       "id": "007",
@@ -140,24 +145,24 @@
     }
   ],
   "session": {
-    "id": "task-005-20261230",
+    "id": "task-006-20261230",
     "agent": "claude-code",
-    "task_id": "005",
-    "status": "SESSION_CLOSED",
-    "started_at": "2026-12-30T14:58:08.669Z",
-    "execution_profile": "FULL",
-    "profile_justification": "Migration nova com tabelas de progresso e respostas; rota de escrita.",
-    "reviews_requested": 2,
-    "validating_at": "2026-12-30T15:40:51.903Z",
+    "task_id": "006",
+    "status": "DONE",
+    "started_at": "2026-12-30T16:34:19.224Z",
+    "execution_profile": "STANDARD",
+    "profile_justification": "Leitura e validacao de JSON do vault, sem banco nem servir arquivos; perfil planejado.",
+    "reviews_requested": 1,
+    "validating_at": "2026-12-30T16:59:18.249Z",
     "validation_result": "PASS",
-    "fixed_point": "07beb8b66fb7edae7eace7766c2b6d670dd83e69a76dbd4482ccb7caefc2c9ca",
-    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/005-aggregate.json",
-    "aggregated_at": "2026-12-30T16:29:41.920Z",
+    "fixed_point": "9c25e704d1ae49dd9dabfda56746ee093c0995c6b585894291209be47bf2f396",
+    "review_aggregate": ".agent/specs/SPEC-023-active-study-reader/reviews/006-aggregate.json",
+    "aggregated_at": "2026-12-30T17:02:34.887Z",
     "review_result": {
-      "engineering-quality": "PASS",
-      "spec-compliance": "PASS"
+      "engineering-quality": "PASS"
     },
-    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/005-validation.json",
+    "reviewing_at": "2026-12-30T17:00:59.539Z",
+    "validation": ".agent/specs/SPEC-023-active-study-reader/evidence/006-validation.json",
     "gates_plan": [
       {
         "category": "focused",
@@ -167,35 +172,9 @@
           "vitest",
           "run",
           "tests/unit/reader",
-          "tests/integration/reader"
-        ]
-      },
-      {
-        "category": "integration",
-        "argv": [
-          "pnpm",
-          "test:e2e:curator"
-        ]
-      },
-      {
-        "category": "build",
-        "argv": [
-          "pnpm",
-          "build"
-        ]
-      },
-      {
-        "category": "test-ci",
-        "argv": [
-          "pnpm",
-          "test:ci"
-        ]
-      },
-      {
-        "category": "coverage",
-        "argv": [
-          "pnpm",
-          "test:coverage"
+          "tests/integration/reader",
+          "tests/unit/focus",
+          "tests/unit/channel-inbox.test.ts"
         ]
       },
       {
@@ -203,6 +182,13 @@
         "argv": [
           "pnpm",
           "typecheck"
+        ]
+      },
+      {
+        "category": "test-ci",
+        "argv": [
+          "pnpm",
+          "test:ci"
         ]
       },
       {
@@ -214,13 +200,9 @@
         ]
       }
     ],
-    "reviewing_at": "2026-12-30T16:25:11.097Z",
-    "done_at": "2026-12-30T16:29:42.758Z",
+    "done_at": "2026-12-30T17:02:35.238Z",
     "active_task_cleared": true,
-    "external_checks": "pending-not-waited",
-    "closed_at": "2026-12-30T16:29:46.064Z",
-    "delivery_commit": "cf618390e71513cd713d4ce746e37295e740dfdd",
-    "handoff": ".agent/specs/SPEC-023-active-study-reader/handoffs/005-reading-progress-cf61839.md"
+    "external_checks": "pending-not-waited"
   },
   "approval": {
     "spec": true,

@@ -1,14 +1,18 @@
 ---
 id: "006"
 title: "Formato e validação do roteiro"
-status: DRAFT
+status: DONE
 blocked_by: ["005"]
 writer: null
 reviewer: null
 commit: null
 push: null
-review_result: pending
+review_result: PASS
 handoff: null
+execution_profile: STANDARD
+profile_justification: "Leitura e validacao de JSON do vault, sem banco nem servir arquivos; perfil planejado."
+validation: PASS
+validated_at: "2026-12-30T17:00:59.539Z"
 ---
 
 ## Objetivo

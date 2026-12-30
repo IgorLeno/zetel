@@ -4,16 +4,56 @@ import { isPdfFilename } from '@/lib/pdf-service';
 import { openReader, readerNotFound } from '@/lib/reader-http';
 import { loadReaderSource } from '@/lib/reader-source';
 import { getProgress } from '@/lib/study-progress-service';
+import type { Anchor, ResolvedCue } from '@/lib/study-script';
+import { loadScript } from '@/lib/study-script-service';
 
 export const runtime = 'nodejs';
 
 type Ctx = { params: Promise<{ id: string; fileId: string }> };
 
+/**
+ * Item sem gabarito e com o lugar já resolvido. Montado campo a campo: um campo
+ * novo no formato só chega ao navegador se for acrescentado aqui.
+ */
+function clientCue({ cue, from, to }: ResolvedCue) {
+  const at: Anchor = cue.type === 'visual' ? cue.start : cue.at;
+  const end = cue.type === 'visual' ? cue.end : undefined;
+  const place = {
+    unit: from.unit,
+    quote: at.quote,
+    occurrence: at.occurrence,
+    endUnit: to?.unit ?? null,
+    endQuote: end?.quote ?? null,
+    endOccurrence: end?.occurrence,
+  };
+  if (cue.type === 'visual') {
+    const { id, type, start, kind, asset, alt, purpose, credit } = cue;
+    return { id, type, start, end, kind, asset, alt, purpose, credit, ...place };
+  }
+  const { id, type, level, concept } = cue;
+  if (cue.type === 'definition') return { id, type, at, level, concept, ...place };
+  return { id, type, at, level, concept, prompt: cue.prompt, retry_prompt: cue.retry_prompt, ...place };
+}
+
+function clientScript(loaded: ReturnType<typeof loadScript>, contentHash: string) {
+  if (loaded.status === 'none') return { status: loaded.status };
+  if (loaded.status === 'invalid') return { status: loaded.status, errorCount: loaded.errors.length };
+  const { script, resolved } = loaded;
+  return {
+    status: loaded.status,
+    revision: script.revision,
+    concepts: script.concepts,
+    cues: resolved.cues.map(clientCue),
+    lostCount: resolved.lost.length,
+    sourceChanged: script.source.content_hash !== contentHash,
+  };
+}
+
 /** GET /api/zetels/[id]/reader/[fileId] — material em unidades de leitura. */
 export async function GET(_request: Request, ctx: Ctx) {
   const reader = await openReader(ctx);
   if (reader instanceof NextResponse) return reader;
-  const { db, vaultPath, zetelId, fileId } = reader;
+  const { db, vaultPath, zetelId, slug, fileId } = reader;
 
   const result = await loadReaderSource(db, vaultPath, zetelId, fileId);
   if (!result) return readerNotFound();
@@ -41,7 +81,8 @@ export async function GET(_request: Request, ctx: Ctx) {
   }
 
   const { filename, kind, contentHash, units } = result.source;
-  logger.info('reader source served', { zetelId, fileId, units: units.length });
+  const script = clientScript(loadScript(vaultPath, slug, result.source), contentHash);
+  logger.info('reader source served', { zetelId, fileId, units: units.length, script: script.status });
   return NextResponse.json({
     file: { id: fileId, filename, kind, contentHash },
     // contentText fica no servidor (regra 3): o cliente não o devolve como verdade.
@@ -52,6 +93,7 @@ export async function GET(_request: Request, ctx: Ctx) {
       pageNumber,
       html,
     })),
+    script,
     progress: getProgress(db, fileId),
   });
 }

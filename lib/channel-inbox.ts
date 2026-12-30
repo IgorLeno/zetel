@@ -98,7 +98,7 @@ export type ImageLoadResult = { ok: true; images: InboxImage[] } | { ok: false; 
 
 class UnsafeInboxDir extends Error {}
 
-class FileRejected extends Error {
+export class FileRejected extends Error {
   constructor(readonly reason: FileRejectReason) {
     super(reason);
   }

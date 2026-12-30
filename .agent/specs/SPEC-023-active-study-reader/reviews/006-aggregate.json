@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "spec_id": "SPEC-023-active-study-reader",
+  "task_id": "006",
+  "fixed_point": "9c25e704d1ae49dd9dabfda56746ee093c0995c6b585894291209be47bf2f396",
+  "generated_at": "2026-12-30T17:02:34.887Z",
+  "reviews_requested": 1,
+  "axes": [
+    "engineering-quality"
+  ],
+  "report_paths": [
+    ".agent/specs/SPEC-023-active-study-reader/reviews/006-engineering-quality.md"
+  ],
+  "report_hashes": {
+    ".agent/specs/SPEC-023-active-study-reader/reviews/006-engineering-quality.md": "606593631b60951aa8951e22ed5e9f9ebc0c96334deadb88da4b3f64e21157d2"
+  },
+  "reviewers": [
+    "claude-subagent-reviewer"
+  ],
+  "review_run_ids": [
+    "eq-495d8822-252c-47b7-af2f-157de1812945"
+  ],
+  "package_ids": [
+    "pkg_0c1a25c0b307edb9aa8248da"
+  ],
+  "findings_by_severity": {
+    "BLOCKING": 1,
+    "MAJOR": 0,
+    "MINOR": 2,
+    "NIT": 2
+  },
+  "findings_by_status": {
+    "OPEN": 2,
+    "RESOLVED": 3,
+    "NOT_APPLICABLE": 0
+  },
+  "findings": [
+    {
+      "axis": "engineering-quality",
+      "id": "F001",
+      "severity": "BLOCKING",
+      "status": "RESOLVED",
+      "title": "loadScript lançava RangeError com um roteiro cheio de erros",
+      "evidence": "O retorno agora monta o objeto sem espalhar a lista, e FieldReader.fail para em 100 mensagens. A mesma sonda que lançava, com 140 mil a 960 mil definições inválidas (até 1,95 MB), devolve invalid com 100 erros, em 49 ms no maior caso. Há teste de integração com 400 mil.",
+      "recommendation": "Nenhuma ação.",
+      "location": {
+        "file": "lib/study-script-service.ts",
+        "line": 66,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F002",
+      "severity": "MINOR",
+      "status": "RESOLVED",
+      "title": "O trabalho por roteiro não tinha teto total",
+      "evidence": "O teto de 2.000 definições vale para o roteiro inteiro e tem teste nos dois lados do limite. Palavras contadas uma vez por unidade. Nas sondas: 2.000 itens numa unidade de 200 mil caracteres, de 6,7 s para 0,4 s; 100 itens em 2 milhões, de 6,4 s para 0,8 s; 2.000 definições com anchor inexistente em 840 mil caracteres, 0,2 s. A contagem é igual à anterior: 3.000 textos aleatórios, 2.049 avisos comparados, nenhuma diferença. Manter o mínimo do quote antes da normalização é aceitável: com o teto, o caso `a-------` leva 0,1 s.",
+      "recommendation": "Nenhuma ação.",
+      "location": {
+        "file": "lib/study-script.ts",
+        "line": 386,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F003",
+      "severity": "MINOR",
+      "status": "OPEN",
+      "title": "Duas fontes com o mesmo nome base disputam a mesma pasta de roteiro",
+      "evidence": "a.pdf e a.md levam a roteiros/a/, e a fonte que não está em source.file aparece com roteiro inválido. Decorre do brief e foi aceito como limite conhecido. O registro foi achado só no relato da tarefa; nos handoffs da SPEC ainda não aparece.",
+      "recommendation": "Incluir o limite no handoff ao fechar a sessão.",
+      "location": {
+        "file": "lib/study-script.ts",
+        "line": 319,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F004",
+      "severity": "NIT",
+      "status": "RESOLVED",
+      "title": "O hífen U+2011 não era ignorado na comparação",
+      "evidence": "Incluído só em quoteForm, com teste; a sonda agora acha o trecho com os offsets certos. comparisonForm e a seleção do chat não mudaram.",
+      "recommendation": "Nenhuma ação.",
+      "location": {
+        "file": "lib/text-match.ts",
+        "line": 40,
+        "not_applicable_reason": null
+      }
+    },
+    {
+      "axis": "engineering-quality",
+      "id": "F005",
+      "severity": "NIT",
+      "status": "OPEN",
+      "title": "A lista cortada em 100 erros não avisa que foi cortada",
+      "evidence": "Por leitura: roteiro:check imprime as mensagens guardadas e errorCount fica em 100, sem indicar que há mais. Quem corrigir as 100 vê as demais na execução seguinte.",
+      "recommendation": "Opcional: no comando, avisar quando a lista chega ao teto.",
+      "location": {
+        "file": "lib/study-script.ts",
+        "line": 102,
+        "not_applicable_reason": null
+      }
+    }
+  ],
+  "blocking_findings": 0,
+  "result": "PASS"
+}

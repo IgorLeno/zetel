@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "task_id": "006",
+  "execution_profile": "STANDARD",
+  "state_revision": 44,
+  "git_head": "39438dc94a340c8984696886a2a4f9b14814a9ca",
+  "tree_fingerprint": "207facdbb3a2b7a2db05884d212954e4517600e6e724715eb5212c43f1467a41",
+  "tracked_diff_sha256": "6203fae8e1c08b8769172c037efb19aa1934b120f3955abc9e8dac9cf470f76e",
+  "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "5f2d688157dcccf7a4264f246be547c96a29b29a859e11ac794d238c06c9ca54",
+  "task_fingerprint": "1312e2cc304e9472c130c404c28bd48c83f52250e8424a017a2c8e6c5f823417",
+  "plan_fingerprint": "fc246e33dcf44478a7eb5b62ebfb343606fa9b5794ceab63bfd1fec59acff0f4",
+  "fixed_point": "9c25e704d1ae49dd9dabfda56746ee093c0995c6b585894291209be47bf2f396",
+  "commands": [
+    {
+      "category": "focused",
+      "argv": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "tests/unit/reader",
+        "tests/integration/reader",
+        "tests/unit/focus",
+        "tests/unit/channel-inbox.test.ts"
+      ],
+      "started_at": "2026-12-30T16:59:18.262Z",
+      "completed_at": "2026-12-30T16:59:37.020Z",
+      "duration_ms": 18754,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "8677aaf14a4a64a58494aebab42fc95d3a6d6478d5c6c1920da4e6d78d65b06a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 1523,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  15.97s (transform 3.34s, setup 1.44s, collect 13.48s, tests 18.17s, environment 13ms, prepare 4.23s)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "typecheck",
+      "argv": [
+        "pnpm",
+        "typecheck"
+      ],
+      "started_at": "2026-12-30T16:59:37.020Z",
+      "completed_at": "2026-12-30T16:59:42.683Z",
+      "duration_ms": 5662,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e87f658d79ce7cab0c3553cf450dd8c27dcdc625c97bd411e30fd4140a9e951f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 74,
+        "stderr_bytes": 0,
+        "stdout_preview": "> tsc --noEmit",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "test-ci",
+      "argv": [
+        "pnpm",
+        "test:ci"
+      ],
+      "started_at": "2026-12-30T16:59:42.683Z",
+      "completed_at": "2026-12-30T17:00:59.434Z",
+      "duration_ms": 76748,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "a5e7898c9037187dcf26736eab80b1f973f83b724622e6884c573f9a72ecb80f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 194212,
+        "stderr_bytes": 0,
+        "stdout_preview": "   Duration  20.30s (transform 6.24s, setup 2.15s, collect 39.09s, tests 70.18s, environment 44ms, prepare 12.51s)",
+        "stderr_preview": ""
+      }
+    },
+    {
+      "category": "diff-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "started_at": "2026-12-30T17:00:59.434Z",
+      "completed_at": "2026-12-30T17:00:59.449Z",
+      "duration_ms": 15,
+      "exit_code": 0,
+      "result": "PASS",
+      "output": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
+        "stdout_preview": "",
+        "stderr_preview": ""
+      }
+    }
+  ],
+  "waivers": [],
+  "recorded_at": "2026-12-30T17:00:59.489Z",
+  "validation_result": "PASS"
+}

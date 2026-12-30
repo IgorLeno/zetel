@@ -5,6 +5,7 @@ import type Database from 'better-sqlite3';
 import type { FocusState } from '@/types/study-session';
 import { zetelArquivosDir } from './paths';
 import { isPdfFilename } from './pdf-service';
+import { comparisonForm } from './text-match';
 
 /**
  * Foco de leitura do chat (SPEC-001 D4, tarefa 003: escopo `page` de PDF).
@@ -74,36 +75,6 @@ export function parsePdfPageFocus(raw: unknown): PdfPageFocusInput | null | 'inv
   return typeof selectionText === 'string'
     ? { fileId: fileId.trim(), pageNumber, selectionText }
     : { fileId: fileId.trim(), pageNumber };
-}
-
-const WHITESPACE = /\s/;
-const HYPHENS = new Set(['-', '\u2010']);
-
-/**
- * Forma de comparação (D5): ignora espaços e quebras, soft hyphen e o hífen de
- * fim de linha (`entro-\npia` ≡ `entropia`). A tolerância a espaços é segura
- * porque o texto usado no turno é sempre o recorte do servidor. `map[i]` é o
- * índice em `text` do i-ésimo caractere normalizado.
- */
-function comparisonForm(text: string): { norm: string; map: number[] } {
-  let norm = '';
-  const map: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (WHITESPACE.test(ch) || ch === '\u00AD') continue;
-    if (HYPHENS.has(ch)) {
-      let j = i + 1;
-      let sawNewline = false;
-      while (j < text.length && WHITESPACE.test(text[j])) {
-        if (text[j] === '\n' || text[j] === '\r') sawNewline = true;
-        j++;
-      }
-      if (sawNewline) continue;
-    }
-    norm += ch;
-    map.push(i);
-  }
-  return { norm, map };
 }
 
 /**
