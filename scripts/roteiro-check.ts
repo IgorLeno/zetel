@@ -4,11 +4,12 @@
  */
 import Database from 'better-sqlite3';
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
+import { detectImageType } from '@/lib/channel-inbox';
 import { DB_PATH } from '@/lib/paths';
 import { loadReaderSource, type ReaderSourceFailure } from '@/lib/reader-source';
 import { getSetting } from '@/lib/settings';
-import { loadScript, scriptDir } from '@/lib/study-script-service';
+import { loadScript, readScriptAsset, scriptDir } from '@/lib/study-script-service';
 
 const FAILURES: Record<ReaderSourceFailure, string> = {
   needs_processing: 'a fonte precisa ser processada no Zetel antes da validação',
@@ -76,6 +77,14 @@ async function check(slug: string | undefined): Promise<boolean> {
         const loaded = loadScript(vaultPath, slug, result.source);
         if (loaded.status === 'invalid') loaded.errors.forEach(fail);
         if (loaded.status !== 'ok') continue;
+        for (const cue of loaded.script.cues) {
+          if (cue.type !== 'visual') continue;
+          const bytes = readScriptAsset(vaultPath, slug, file.filename, cue.asset);
+          if (!bytes) fail(`${cue.id}: o arquivo de "asset" passa de 10 MB ou não pôde ser lido.`);
+          else if (cue.kind !== 'scene' && detectImageType(bytes) !== extname(cue.asset).slice(1)) {
+            fail(`${cue.id}: o conteúdo de "asset" não é do tipo da extensão.`);
+          }
+        }
         const { cues, warnings } = loaded.resolved;
         for (const warning of warnings) console.log(`  aviso  ${warning}`);
         console.log(`  ok     revisão ${loaded.script.revision}, itens no lugar: ${cues.length}`);

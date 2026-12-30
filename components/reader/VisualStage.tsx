@@ -67,6 +67,9 @@ function Scene({ cue, src, playing, onInteract, onResume }: SceneControls & { cu
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [late, setLate] = useState(false);
+  /** Carregou de novo: saiu do arquivo do roteiro, talvez para uma página de fora. */
+  const [left, setLeft] = useState(false);
+  const loaded = useRef(false);
   /** O teclado pode ter ficado dentro da cena, onde os atalhos da leitura não chegam. */
   const [touched, setTouched] = useState(false);
   const reduced = useSyncExternalStore(onReducedMotion, () => matchMedia(REDUCED_MOTION).matches);
@@ -117,14 +120,17 @@ function Scene({ cue, src, playing, onInteract, onResume }: SceneControls & { cu
     <div className="visual-stage" data-testid="visual-stage" data-visual={cue.id}>
       <div className="visual-box">
         {/* Invisível até avisar que está pronta: um 404 mostraria o JSON do erro. */}
-        <iframe ref={frame} src={src} title={cue.alt} sandbox="allow-scripts" data-ready={ready} />
-        {!ready && (late
+        {!left && (
+          <iframe ref={frame} src={src} title={cue.alt} sandbox="allow-scripts" data-ready={ready}
+            onLoad={() => { if (loaded.current) setLeft(true); loaded.current = true; }} />
+        )}
+        {(left || !ready) && (left || late
           ? <Fallback alt={cue.alt} problem="A animação não carregou" />
           : <p className="visual-wait" role="status">Carregando a animação…</p>)}
       </div>
       <div className="visual-actions">
         {touched && !playing && <button type="button" className="btn primary" onClick={onResume}>Continuar leitura</button>}
-        {ready && reduced && (
+        {ready && !left && reduced && (
           <button type="button" className="btn" onClick={(e) => {
             send({ type: 'zetel:play' });
             if (e.detail > 0) e.currentTarget.blur(); // clique de mouse: Espaço continua sendo ler e pausar

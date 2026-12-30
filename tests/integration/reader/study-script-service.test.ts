@@ -272,6 +272,12 @@ describe('roteiro do vault', () => {
     expect(unknown.code).toBe(1);
     write();
     expect(await check(seeded.slug)).toMatchObject({ code: 0, out: expect.stringContaining('fisica-termica') });
+    const disguised = example();
+    Object.assign(disguised.cues[0], { kind: 'image', asset: 'imagens/v01.png' });
+    mkdirSync(join(dir, 'imagens'));
+    writeFileSync(join(dir, 'imagens', 'v01.png'), '<p>cena</p>');
+    write(disguised);
+    expect(await check(seeded.slug)).toMatchObject({ code: 1, out: expect.stringContaining('v01: o conteúdo de "asset"') });
     write(JSON.stringify(example()).replace('"calor","prompt"', '"falta","prompt"'));
     mkdirSync(join(dir, '..', 'sem-fonte'));
     writeFileSync(join(dir, '..', 'sem-fonte', 'roteiro.json'), '{}');

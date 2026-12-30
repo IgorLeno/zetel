@@ -186,15 +186,17 @@ export function StudyReader({ zetelId, fileId }: { zetelId: string; fileId: stri
     () => locateCues(current && !current.failed ? cues : NO_CUES, unitId, current?.lines ?? NO_LINES),
     [cues, unitId, current],
   );
-  const [visualId, setVisualId] = useState<string | null>(null);
-  // Unidade ainda sem medida: o visual anterior fica, senão a cena recarregaria a cada página.
-  const active = current ? activeVisual(cues, units.map((u) => u.unit), unitId, located, k) : visualId;
-  if (active !== visualId) setVisualId(active);
-  const visual = cues.find((cue): cue is ClientVisual => cue.type === 'visual' && cue.id === active) ?? null;
   // Perdidos de todas as unidades já abertas: a contagem não diminui ao virar a página.
   const [lostIds, setLostIds] = useState<string[]>([]);
   const newlyLost = lost.filter((id) => !lostIds.includes(id));
   if (newlyLost.length) setLostIds([...lostIds, ...newlyLost]);
+  // Item perdido some do roteiro inteiro, como no servidor: não reaparece na unidade seguinte.
+  const placedCues = useMemo(() => cues.filter(({ id }) => !lostIds.includes(id)), [cues, lostIds]);
+  const [visualId, setVisualId] = useState<string | null>(null);
+  // Unidade ainda sem medida: o visual anterior fica, senão a cena recarregaria a cada página.
+  const active = current ? activeVisual(placedCues, units.map((u) => u.unit), unitId, located, k) : visualId;
+  if (active !== visualId) setVisualId(active);
+  const visual = cues.find((cue): cue is ClientVisual => cue.type === 'visual' && cue.id === active) ?? null;
 
   const { failed: saveFailed, markRead } = useReadingProgress({
     url: `${url}/progress`,

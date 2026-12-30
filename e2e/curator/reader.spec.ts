@@ -1002,6 +1002,33 @@ test.describe('visual ao lado do texto', () => {
     expect(await page.evaluate(probe, app)).toEqual(isolated);
   });
 
+  test('cena que sai do próprio arquivo dá lugar ao texto alternativo', async ({ page, request }) => {
+    const { slug } = await study(request);
+    await openReader(page, slug, 'entalpia.md');
+    await expect(line(page)).toBeVisible({ timeout: 60_000 });
+    await showScene(page);
+    const inside = (await (await stage(page).locator('iframe').elementHandle())!.contentFrame())!;
+    await inside.evaluate((url) => { location.href = url; }, new URL('/icon.svg', page.url()).href);
+    await expect(stage(page).getByRole('status').filter({ hasText: SCENE.alt })).toBeVisible();
+    await expect(stage(page).locator('iframe')).toHaveCount(0);
+  });
+
+  test('visual que a tela não acha não reaparece na seção seguinte', async ({ page, request }) => {
+    const { slug } = await study(request, scene(), [{ ...SCENE, end: undefined }]);
+    await page.route(/\/api\/zetels\/[^/]+\/reader\/[^/]+$/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.script.cues[0].quote = 'trecho que só o servidor achou';
+      await route.fulfill({ response, json: body });
+    });
+    await openReader(page, slug, 'entalpia.md');
+    await expect(page.getByText('1 item do roteiro perdeu o lugar')).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('PageDown');
+    await expect(reader(page)).toHaveAttribute('data-unit', '1');
+    await expect(line(page)).toBeVisible();
+    await expect(stage(page).locator('iframe')).toHaveCount(0);
+  });
+
   test('cena que não avisa ou não existe e imagem que falha mostram o texto alternativo; a leitura segue', async ({ page, request }) => {
     const { slug } = await study(request, scene(false));
     await openReader(page, slug, 'entalpia.md');
